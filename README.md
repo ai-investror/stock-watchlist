@@ -20,10 +20,12 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 
 **Manual inputs** (click any cell to edit, saved permanently)
 - Buffett Buy Price and the date it was calculated
+- AS Bear Case (Alphaspread bear case value)
 - Chance of 10x
 
 **Calculated automatically**
 - Gap from Buffett Buy Price (how far current price is above/below your target)
+- Gap from AS Bear Case
 - P/FCF (Market Cap ÷ FCF)
 
 **UI**
@@ -32,6 +34,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Refresh All button — force re-scrape all tickers instantly
 - Per-ticker refresh button (↻)
 - Add and remove tickers
+- Upload CSV to bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case
 
 ## Branches & deployment
 
