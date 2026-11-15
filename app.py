@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, redirect, url_for, jsonify
+import csv, io
 from supabase import create_client
 from bs4 import BeautifulSoup
 from concurrent.futures import ThreadPoolExecutor
@@ -474,6 +475,61 @@ def update(ticker):
         update_data['buffett_buy_price_date'] = v if v != '' else None
     supabase.table('watchlist').update(update_data).eq('ticker', ticker).execute()
     return jsonify({'ok': True})
+
+
+@app.route('/upload', methods=['POST'])
+def upload():
+    file = request.files.get('file')
+    if not file or not file.filename.endswith('.csv'):
+        return 'Please upload a CSV file.', 400
+
+    stream = io.StringIO(file.stream.read().decode('utf-8-sig'))
+    reader = csv.DictReader(stream)
+
+    # Map lowercase header → original header name (handles any casing in the sheet)
+    headers = {h.strip().lower(): h.strip() for h in (reader.fieldnames or [])}
+    col_ticker = headers.get('ticker')
+    col_bbp    = headers.get('buffet buy price')
+    col_date   = headers.get('bpp date')
+    col_as     = headers.get('as bear case')
+
+    if not col_ticker:
+        return 'CSV must have a "Ticker" column.', 400
+
+    existing = {row['ticker'] for row in supabase.table('watchlist').select('ticker').execute().data}
+
+    for row in reader:
+        ticker = row.get(col_ticker, '').strip().upper()
+        if not ticker:
+            continue
+
+        update_data = {}
+        if col_bbp:
+            v = row.get(col_bbp, '').strip().replace('$', '').replace(',', '')
+            if v:
+                try:
+                    update_data['buffett_buy_price'] = float(v)
+                except ValueError:
+                    pass
+        if col_date:
+            v = row.get(col_date, '').strip()
+            if v:
+                update_data['buffett_buy_price_date'] = v
+        if col_as:
+            v = row.get(col_as, '').strip().replace('$', '').replace(',', '')
+            if v:
+                try:
+                    update_data['as_bear_case'] = float(v)
+                except ValueError:
+                    pass
+
+        if ticker not in existing:
+            supabase.table('watchlist').insert({'ticker': ticker, **update_data}).execute()
+            existing.add(ticker)
+        elif update_data:
+            supabase.table('watchlist').update(update_data).eq('ticker', ticker).execute()
+
+    return redirect(url_for('index', uploaded=1))
 
 
 @app.route('/refresh-all', methods=['POST'])
