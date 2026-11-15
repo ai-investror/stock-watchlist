@@ -39,8 +39,8 @@ Two parallel versions run simultaneously so changes can be tested safely before 
 
 | Branch | Render service | Data source | Status |
 |--------|---------------|-------------|--------|
-| `main` | Production — [intelligentinvestor-zb18.onrender.com](https://intelligentinvestor-zb18.onrender.com) | yfinance | Stable |
-| `fmp-migration` | Test service (separate URL) | stockanalysis.com scraper | In testing |
+| `fmp-migration` | [stock-watchlist-ir68.onrender.com](https://stock-watchlist-ir68.onrender.com) | stockanalysis.com scraper | Active |
+| `main` | [intelligentinvestor-zb18.onrender.com](https://intelligentinvestor-zb18.onrender.com) | yfinance | Not active — Render service deleted/suspended |
 
 **Switching versions locally:**
 ```
@@ -49,7 +49,7 @@ git checkout fmp-migration # scraper version
 python3 app.py
 ```
 
-**Merge plan:** Once `fmp-migration` has been tested on the test Render service, it will be merged into `main` and the production service will auto-update.
+**To switch back to yfinance:** redeploy the `main` branch to a new Render service.
 
 ## Tech stack
 
