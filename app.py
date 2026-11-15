@@ -407,6 +407,10 @@ def index():
         gap_from_buffett = safe_round(
             ((price - buffett_buy_price) / buffett_buy_price) * 100, 1
         ) if (price and buffett_buy_price and buffett_buy_price > 0) else None
+        as_bear_case = item.get('as_bear_case')
+        gap_from_as = safe_round(
+            ((price - as_bear_case) / as_bear_case) * 100, 1
+        ) if (price and as_bear_case and as_bear_case > 0) else None
 
         stocks.append({
             'ticker':           item['ticker'],
@@ -433,6 +437,8 @@ def index():
             'buffett_buy_price':      buffett_buy_price,
             'buffett_buy_price_date': item.get('buffett_buy_price_date'),
             'gap_from_buffett': gap_from_buffett,
+            'as_bear_case':     as_bear_case,
+            'gap_from_as':      gap_from_as,
             'chance_of_10x':    item.get('chance_of_10x'),
         })
 
@@ -459,7 +465,7 @@ def delete(ticker):
 def update(ticker):
     data = request.get_json()
     update_data = {}
-    for field in ('buffett_buy_price', 'chance_of_10x'):
+    for field in ('buffett_buy_price', 'as_bear_case', 'chance_of_10x'):
         if field in data:
             v = data[field]
             update_data[field] = float(v) if v != '' else None
