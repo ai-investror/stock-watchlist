@@ -39,13 +39,13 @@ Two parallel versions run simultaneously so changes can be tested safely before 
 
 | Branch | Render service | Data source | Status |
 |--------|---------------|-------------|--------|
-| `fmp-migration` | [stock-watchlist-ir68.onrender.com](https://stock-watchlist-ir68.onrender.com) | stockanalysis.com scraper | Active |
+| `stock-analysis-scraper` | [stock-watchlist-ir68.onrender.com](https://stock-watchlist-ir68.onrender.com) | stockanalysis.com scraper | Active |
 | `main` | [intelligentinvestor-zb18.onrender.com](https://intelligentinvestor-zb18.onrender.com) | yfinance | Not active — Render service deleted/suspended |
 
 **Switching versions locally:**
 ```
 git checkout main          # yfinance version
-git checkout fmp-migration # scraper version
+git checkout stock-analysis-scraper # scraper version
 python3 app.py
 ```
 
@@ -54,7 +54,7 @@ python3 app.py
 ## Tech stack
 
 - **Backend:** Python + Flask
-- **Data:** stockanalysis.com (`fmp-migration`) / yfinance (`main`)
+- **Data:** stockanalysis.com (`stock-analysis-scraper`) / yfinance (`main`)
 - **Database:** Supabase (Postgres) — caches scraped data, stores manual inputs
 - **Frontend:** Jinja2 templates + vanilla JS
 - **Hosting:** Render (auto-deploys from GitHub)
