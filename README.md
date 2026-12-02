@@ -35,6 +35,14 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Per-ticker refresh button (↻)
 - Add and remove tickers
 - Upload CSV to bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case
+- Click any ticker to open a stock detail page
+
+**Stock detail page** (click any ticker)
+- ROIC, FCF Yield, FCF Growth (3yr CAGR)
+- P/E, Analyst Rating, 12M Price Target
+- 5Y Return with annualised CAGR
+- Dividend Yield, Dividend Growth CAGR
+- Search any ticker directly (not just your watchlist)
 
 ## Branches & deployment
 
