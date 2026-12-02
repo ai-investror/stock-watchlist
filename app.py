@@ -377,6 +377,155 @@ def refresh_fundamentals(item):
         print(f"Fundamentals error {ticker}: {e}")
 
 
+# ── Detail page scraper ───────────────────────────────────────────────────────
+
+def scrape_detail(ticker):
+    ticker = ticker.upper()
+    result = {
+        'ticker': ticker, 'name': ticker,
+        'price': None, 'mkt_cap': None, 'pe': None,
+        'analyst_rating': None, 'price_target': None, 'upside_pct': None,
+        'div_yield': None, 'fcf': None, 'fcf_growth_3yr': None,
+        'fcf_yield': None, 'roic': None, 'return_5y': None, 'return_5y_cagr': None,
+        'div_growth_10yr': None, 'div_growth_years': None,
+    }
+
+    def fetch_overview():
+        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/')
+        if not soup:
+            return
+        title_tag = soup.find('title')
+        if title_tag:
+            m = re.match(r'^(.+?)\s*\(', title_tag.get_text())
+            if m:
+                result['name'] = m.group(1).strip()
+        price_tag = soup.find('div', class_=lambda c: c and 'text-4xl' in c and 'font-bold' in c)
+        if price_tag:
+            try:
+                result['price'] = float(price_tag.get_text(strip=True).replace(',', ''))
+            except Exception:
+                pass
+        kv = parse_kv(soup)
+        result['mkt_cap']        = safe_round(parse_bm(kv.get('Market Cap')), 3)
+        result['pe']             = safe_round(parse_float(kv.get('PE Ratio')), 1)
+        result['analyst_rating'] = kv.get('Analysts')
+        pt_str = kv.get('Price Target') or ''
+        m = re.match(r'\$?([\d,.]+)\s*\(([+-][\d.]+)%\)', pt_str)
+        if m:
+            result['price_target'] = safe_round(float(m.group(1).replace(',', '')), 2)
+            result['upside_pct']   = safe_round(float(m.group(2)), 1)
+        div_str = kv.get('Dividend') or ''
+        m = re.search(r'\(([\d.]+)%\)', div_str)
+        if m:
+            result['div_yield'] = safe_round(float(m.group(1)), 2)
+        else:
+            result['div_yield'] = safe_round(parse_pct(div_str), 2)
+
+    def fetch_income():
+        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/')
+        if not soup:
+            return
+        tables = parse_tables(soup)
+        oi_row = find_data_row(tables, 'Operating Income')
+        ni_row = find_data_row(tables, 'Net Income')
+        if oi_row:
+            result['_oi_m'] = m_float(oi_row[0])
+        if ni_row:
+            result['_ni_m'] = m_float(ni_row[0])
+
+    def fetch_cashflow():
+        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/cash-flow-statement/')
+        if not soup:
+            return
+        tables = parse_tables(soup)
+        fcf_row = tbl_row(tables, 'Free Cash Flow')
+        tax_row = tbl_row(tables, 'Cash Income Tax Paid')
+        if fcf_row:
+            result['fcf'] = safe_round(m_to_b(fcf_row[0]), 3)
+            if len(fcf_row) >= 5:
+                f_new, f_old = m_float(fcf_row[1]), m_float(fcf_row[4])
+                if f_new and f_old and f_old > 0 and f_new > 0:
+                    result['fcf_growth_3yr'] = safe_round(((f_new / f_old) ** (1/3) - 1) * 100, 1)
+        if tax_row:
+            for v in tax_row:
+                f = m_float(v)
+                if f is not None:
+                    result['_tax_m'] = f
+                    break
+
+    def fetch_balance():
+        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/balance-sheet/')
+        if not soup:
+            return
+        tables = parse_tables(soup)
+        result['_debt_m']   = m_float(tbl_val(tables, 'Total Debt'))
+        result['_equity_m'] = m_float(tbl_val(tables, "Shareholders' Equity"))
+        result['_cash_m']   = m_float(tbl_val(tables, 'Cash & Equivalents'))
+
+    def fetch_history():
+        hist = sa_api(f'{SA_API}/{ticker.lower()}/history?range=5Y&period=Monthly')
+        if hist and len(hist) >= 2:
+            c0, c_old = hist[0].get('c'), hist[-1].get('c')
+            if c0 and c_old and c_old > 0:
+                result['return_5y'] = safe_round((c0 - c_old) / c_old * 100, 1)
+                n_years = len(hist) / 12
+                result['return_5y_cagr'] = safe_round(((c0 / c_old) ** (1 / n_years) - 1) * 100, 1)
+
+    def fetch_dividends():
+        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/dividend/')
+        if not soup:
+            return
+        tables = parse_tables(soup)
+        for header, data in tables:
+            if not header or 'CashAmount' not in header:
+                continue
+            cash_idx = header.index('CashAmount') - 1
+            annual = {}
+            for date_str, vals in data.items():
+                yr_m = re.search(r'\b(20\d{2})\b', date_str)
+                if yr_m and len(vals) > cash_idx:
+                    yr = int(yr_m.group(1))
+                    amt = parse_float(str(vals[cash_idx]).replace('$', ''))
+                    if amt:
+                        annual[yr] = annual.get(yr, 0) + amt
+            if len(annual) < 2:
+                break
+            years = sorted(annual.keys(), reverse=True)
+            recent_yr, old_yr = years[0], years[-1]
+            recent_div, old_div = annual[recent_yr], annual[old_yr]
+            n = recent_yr - old_yr
+            if recent_div and old_div and old_div > 0 and n > 0:
+                result['div_growth_10yr'] = safe_round(((recent_div / old_div) ** (1/n) - 1) * 100, 1)
+                result['div_growth_years'] = n
+            break
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for f in [fetch_overview, fetch_income, fetch_cashflow,
+                  fetch_balance, fetch_history, fetch_dividends]:
+            ex.submit(f)
+
+    # ROIC
+    oi, ni, tax = result.get('_oi_m'), result.get('_ni_m'), result.get('_tax_m')
+    debt, equity, cash = result.get('_debt_m'), result.get('_equity_m'), result.get('_cash_m')
+    if all(x is not None for x in [oi, ni, tax, debt, equity, cash]):
+        denom    = ni + tax
+        tax_rate = min(max(tax / denom, 0), 0.5) if denom > 0 else 0.21
+        nopat    = oi * (1 - tax_rate)
+        ic       = debt + equity - cash
+        if ic != 0:
+            result['roic'] = safe_round((nopat / ic) * 100, 1)
+
+    # FCF Yield
+    fcf, mkt_cap = result.get('fcf'), result.get('mkt_cap')
+    if fcf and mkt_cap and mkt_cap > 0:
+        result['fcf_yield'] = safe_round((fcf / mkt_cap) * 100, 1)
+
+    for k in ['_oi_m', '_ni_m', '_tax_m', '_debt_m', '_equity_m', '_cash_m']:
+        result.pop(k, None)
+
+    return result
+
+
 # ── Flask routes ──────────────────────────────────────────────────────────────
 
 @app.route('/')
@@ -551,6 +700,20 @@ def refresh_stock(ticker):
     if item:
         refresh_daily(item)
         refresh_fundamentals(item)
+    return redirect(url_for('index'))
+
+
+@app.route('/stock/<ticker>')
+def stock_detail(ticker):
+    data = scrape_detail(ticker.upper())
+    return render_template('stock_detail.html', stock=data)
+
+
+@app.route('/search')
+def search():
+    ticker = request.args.get('ticker', '').upper().strip()
+    if ticker:
+        return redirect(url_for('stock_detail', ticker=ticker))
     return redirect(url_for('index'))
 
 
