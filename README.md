@@ -43,6 +43,10 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - 5Y Return with annualised CAGR
 - Dividend Yield, Dividend Growth CAGR
 - Search any ticker directly (not just your watchlist)
+- Metrics highlighted green based on configurable thresholds
+
+**Navigation menu**
+- Settings → Financial Thresholds: set your own green/red thresholds for each metric on the detail page
 
 ## Branches & deployment
 
