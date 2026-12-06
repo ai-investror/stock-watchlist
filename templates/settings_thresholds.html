@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Thresholds — Settings{% endblock %}
+
+{% block head %}
+<style>
+    .page-content {
+        max-width: 600px;
+        margin: 32px auto;
+        padding: 0 20px;
+    }
+    .breadcrumb {
+        font-size: 0.85rem;
+        color: #888;
+        margin-bottom: 24px;
+    }
+    .breadcrumb a { color: #0070f3; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    h1 { font-size: 1.6rem; margin: 0 0 8px 0; }
+    .subtitle { color: #666; font-size: 0.95rem; margin-bottom: 32px; }
+    .threshold-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 24px;
+    }
+    .threshold-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid #f0f0f0;
+        gap: 16px;
+    }
+    .threshold-row:last-child { border-bottom: none; }
+    .threshold-label { font-weight: 500; font-size: 0.95rem; }
+    .threshold-hint { font-size: 0.8rem; color: #888; margin-top: 2px; }
+    .threshold-input-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+    .threshold-input-wrap input {
+        width: 80px;
+        padding: 6px 10px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        text-align: right;
+    }
+    .threshold-input-wrap input:focus {
+        outline: none;
+        border-color: #0070f3;
+    }
+    .threshold-unit { color: #666; font-size: 0.9rem; }
+    .save-btn {
+        background: #0070f3;
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        font-size: 1rem;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .save-btn:hover { background: #0051a2; }
+    .saved-banner {
+        background: #dcfce7;
+        border: 1px solid #16a34a;
+        color: #15803d;
+        padding: 10px 16px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        font-size: 0.95rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+    <div class="breadcrumb">
+        <a href="/">Watchlist</a> › Settings › Financial Thresholds
+    </div>
+
+    <h1>Financial Thresholds</h1>
+    <p class="subtitle">Metrics on the stock detail page turn green when they meet these thresholds.</p>
+
+    {% if request.args.get('saved') %}
+    <div id="saved-banner" class="saved-banner">Thresholds saved.</div>
+    <script>setTimeout(function(){ var b = document.getElementById('saved-banner'); if(b) b.style.display='none'; }, 3000);</script>
+    {% endif %}
+
+    <form action="/settings/thresholds" method="POST">
+        <div class="threshold-card">
+            {% for t in threshold_defs %}
+            <div class="threshold-row">
+                <div>
+                    <div class="threshold-label">{{ t.label }}</div>
+                    <div class="threshold-hint">Good if {{ '≥' if t.direction == 'min' else '≤' }} threshold</div>
+                </div>
+                <div class="threshold-input-wrap">
+                    <input type="number" name="{{ t.key }}" value="{{ thresholds[t.key] }}" step="0.1">
+                    <span class="threshold-unit">{{ t.unit }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <button type="submit" class="save-btn">Save</button>
+    </form>
+</div>
+{% endblock %}

@@ -23,6 +23,16 @@ HEADERS = {
 }
 FUNDAMENTAL_REFRESH_DAYS = 90
 
+THRESHOLD_DEFS = [
+    {'key': 'roic',       'label': 'ROIC',              'default': 15, 'unit': '%', 'direction': 'min'},
+    {'key': 'fcf_yield',  'label': 'FCF Yield',          'default': 4,  'unit': '%', 'direction': 'min'},
+    {'key': 'fcf_growth', 'label': 'FCF Growth (3yr)',   'default': 0,  'unit': '%', 'direction': 'min'},
+    {'key': 'pe',         'label': 'P/E',                'default': 25, 'unit': 'x', 'direction': 'max'},
+    {'key': 'return_5y',  'label': '5Y Return',          'default': 0,  'unit': '%', 'direction': 'min'},
+    {'key': 'div_yield',  'label': 'Dividend Yield',     'default': 0,  'unit': '%', 'direction': 'min'},
+    {'key': 'div_growth', 'label': 'Dividend Growth',    'default': 0,  'unit': '%', 'direction': 'min'},
+]
+
 
 # ── Number helpers ────────────────────────────────────────────────────────────
 
@@ -377,6 +387,43 @@ def refresh_fundamentals(item):
         print(f"Fundamentals error {ticker}: {e}")
 
 
+# ── Settings helpers ──────────────────────────────────────────────────────────
+
+def load_thresholds():
+    rows = supabase.table('settings').select('*').execute().data
+    stored = {r['key']: r['value'] for r in rows}
+    result = {}
+    for t in THRESHOLD_DEFS:
+        raw = stored.get(f"threshold_{t['key']}")
+        try:
+            result[t['key']] = float(raw) if raw is not None else float(t['default'])
+        except (ValueError, TypeError):
+            result[t['key']] = float(t['default'])
+    return result
+
+def compute_metric_colors(stock, thresholds):
+    def mc(val, thresh, direction='min'):
+        if val is None:
+            return ''
+        if direction == 'min':
+            if val >= thresh: return 'positive'
+            if val < 0: return 'negative'
+            return ''
+        else:
+            return 'positive' if val <= thresh else ''
+    t = thresholds
+    return {
+        'roic':       mc(stock.get('roic'),           t.get('roic', 15)),
+        'fcf_yield':  mc(stock.get('fcf_yield'),      t.get('fcf_yield', 4)),
+        'fcf_growth': mc(stock.get('fcf_growth_3yr'), t.get('fcf_growth', 0)),
+        'pe':         mc(stock.get('pe'),             t.get('pe', 25), 'max'),
+        'return_5y':  mc(stock.get('return_5y'),      t.get('return_5y', 0)),
+        'return_cagr':mc(stock.get('return_5y_cagr'), t.get('return_5y', 0)),
+        'div_yield':  mc(stock.get('div_yield'),      t.get('div_yield', 0)),
+        'div_growth': mc(stock.get('div_growth_10yr'),t.get('div_growth', 0)),
+    }
+
+
 # ── Detail page scraper ───────────────────────────────────────────────────────
 
 def scrape_detail(ticker):
@@ -706,7 +753,9 @@ def refresh_stock(ticker):
 @app.route('/stock/<ticker>')
 def stock_detail(ticker):
     data = scrape_detail(ticker.upper())
-    return render_template('stock_detail.html', stock=data)
+    thresholds = load_thresholds()
+    colors = compute_metric_colors(data, thresholds)
+    return render_template('stock_detail.html', stock=data, colors=colors)
 
 
 @app.route('/search')
@@ -715,6 +764,25 @@ def search():
     if ticker:
         return redirect(url_for('stock_detail', ticker=ticker))
     return redirect(url_for('index'))
+
+
+@app.route('/settings/thresholds', methods=['GET'])
+def settings_thresholds():
+    thresholds = load_thresholds()
+    return render_template('settings_thresholds.html',
+                           threshold_defs=THRESHOLD_DEFS,
+                           thresholds=thresholds)
+
+
+@app.route('/settings/thresholds', methods=['POST'])
+def save_thresholds():
+    for t in THRESHOLD_DEFS:
+        val = request.form.get(t['key'], '').strip()
+        if val:
+            supabase.table('settings').upsert(
+                {'key': f"threshold_{t['key']}", 'value': val}
+            ).execute()
+    return redirect(url_for('settings_thresholds', saved=1))
 
 
 if __name__ == '__main__':
