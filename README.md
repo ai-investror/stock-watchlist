@@ -36,17 +36,18 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Add and remove tickers
 - Click any ticker to open a stock detail page
 
-**Stock detail page** (click any ticker)
-- ROIC, FCF Yield, FCF Growth (3yr CAGR)
-- P/E, Analyst Rating, 12M Price Target
-- 5Y Return with annualised CAGR
-- Dividend Yield, Dividend Growth CAGR
+**Stock detail page** (click any ticker or use Analyze Stock)
+- **Business quality:** ROIC
+- **Growth:** Revenue Growth, Net Income Growth, FCF Growth (all 3yr CAGR)
+- **Risk & shareholder treatment:** LT Debt / 5yr avg FCF, Shares Outstanding CAGR (3yr)
+- **Valuation:** FCF Yield, P/E, PEG, Dividend Yield, Dividend Growth CAGR
+- **Wall Street view:** Analyst Rating, 12M Price Target (with % upside), 5Y Return with CAGR
 - Search any ticker directly (not just your watchlist)
-- Metrics highlighted green based on configurable thresholds
+- Metrics highlighted green/red based on configurable thresholds
 
 **Navigation menu**
 - Analyze Stock: search any ticker directly from the nav bar without going through the watchlist
-- Settings → Financial Thresholds: set your own green/red thresholds for each metric on the detail page
+- Settings → Financial Thresholds: set your own green/red thresholds for all 12 metrics on the detail page
 - Settings → Upload CSV: bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case from a CSV file
 
 **Theme**
