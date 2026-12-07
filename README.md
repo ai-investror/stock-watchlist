@@ -34,7 +34,6 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Refresh All button — force re-scrape all tickers instantly
 - Per-ticker refresh button (↻)
 - Add and remove tickers
-- Upload CSV to bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case
 - Click any ticker to open a stock detail page
 
 **Stock detail page** (click any ticker)
@@ -46,8 +45,9 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Metrics highlighted green based on configurable thresholds
 
 **Navigation menu**
-- Settings → Financial Thresholds: set your own green/red thresholds for each metric on the detail page
 - Analyze Stock: search any ticker directly from the nav bar without going through the watchlist
+- Settings → Financial Thresholds: set your own green/red thresholds for each metric on the detail page
+- Settings → Upload CSV: bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case from a CSV file
 
 **Theme**
 - Navy/Gold dark theme defined in `static/StockAnalyzerTheme.css`
