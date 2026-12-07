@@ -1,0 +1,52 @@
+/* Navy and Gold theme — investment dashboard */
+:root {
+  /* Backgrounds */
+  --bg-page: #0F1B2D;      /* main page background */
+  --bg-card: #1A2B45;      /* cards, table rows, panels */
+  --bg-hover: #243A5C;     /* row hover / selected */
+
+  /* Text */
+  --text-main: #F1F5F9;    /* headings and body */
+  --text-muted: #94A3B8;   /* labels, captions */
+
+  /* Meaning colors */
+  --price-up: #34D399;     /* gains only */
+  --price-down: #F87171;   /* losses only */
+  --accent-gold: #D4A64A;  /* buttons, links, margin-of-safety highlights */
+
+  /* Lines */
+  --border: #2C4166;
+}
+
+body {
+  background: var(--bg-page);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+a { color: var(--accent-gold); }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+table { width: 100%; border-collapse: collapse; }
+th { color: var(--text-muted); text-align: left; font-weight: 500; }
+td, th { padding: 8px; border-bottom: 1px solid var(--border); }
+tr:hover td { background: var(--bg-hover); }
+
+.up   { color: var(--price-up); }
+.down { color: var(--price-down); }
+
+button, .btn {
+  background: var(--accent-gold);
+  color: #0F1B2D;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}

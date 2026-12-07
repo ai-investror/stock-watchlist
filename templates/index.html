@@ -13,80 +13,61 @@
         overflow: auto;
         max-height: calc(100vh - 220px);
         border-radius: 8px;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        box-shadow: 0 1px 4px rgba(0,0,0,0.3);
     }
     h1 { font-size: 1.8rem; margin-bottom: 24px; }
     form { display: flex; gap: 8px; margin-bottom: 24px; }
-    input[type="text"] {
-        padding: 8px 12px;
-        font-size: 1rem;
-        border: 1px solid #ccc;
-        border-radius: 6px;
-        width: 160px;
-    }
-    button {
-        padding: 8px 16px;
-        font-size: 1rem;
-        background: #0070f3;
-        color: white;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-    }
-    button:hover { background: #0051a2; }
-    table {
-        width: 100%;
-        border-collapse: collapse;
-        background: white;
-    }
+    input[type="text"] { padding: 8px 12px; font-size: 1rem; width: 160px; }
+    table { background: var(--bg-card); }
     th {
-        background: #f0f0f0;
+        background: var(--bg-hover);
         padding: 12px 16px;
         text-align: left;
         font-size: 0.85rem;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #666;
+        color: var(--text-muted);
         position: sticky;
         top: 0;
         z-index: 2;
     }
-    td { padding: 12px 16px; border-top: 1px solid #eee; }
+    td { padding: 12px 16px; }
     td:first-child {
         position: sticky;
         left: 0;
-        background: white;
+        background: var(--bg-card);
         z-index: 1;
-        box-shadow: 2px 0 4px rgba(0,0,0,0.06);
+        box-shadow: 2px 0 4px rgba(0,0,0,0.2);
     }
     th:first-child {
         position: sticky;
         left: 0;
+        background: var(--bg-hover);
         z-index: 3;
-        box-shadow: 2px 0 4px rgba(0,0,0,0.06);
+        box-shadow: 2px 0 4px rgba(0,0,0,0.2);
     }
-    .positive { color: #16a34a; font-weight: 600; }
-    .negative { color: #dc2626; font-weight: 600; }
+    .up   { color: var(--price-up);   font-weight: 600; }
+    .down { color: var(--price-down); font-weight: 600; }
     .delete-btn {
         background: none;
-        color: #999;
-        border: 1px solid #ddd;
+        color: var(--text-muted);
+        border: 1px solid var(--border);
         padding: 4px 10px;
         font-size: 0.85rem;
         border-radius: 4px;
     }
-    .delete-btn:hover { background: #fee2e2; color: #dc2626; border-color: #dc2626; }
+    .delete-btn:hover { background: var(--bg-hover); color: var(--price-down); border-color: var(--price-down); }
     .refresh-btn {
         background: none;
-        color: #999;
-        border: 1px solid #ddd;
+        color: var(--text-muted);
+        border: 1px solid var(--border);
         padding: 4px 10px;
         font-size: 0.85rem;
         border-radius: 4px;
         margin-right: 4px;
     }
-    .refresh-btn:hover { background: #e0f2fe; color: #0070f3; border-color: #0070f3; }
-    .empty { color: #999; text-align: center; padding: 32px; }
+    .refresh-btn:hover { background: var(--bg-hover); color: var(--accent-gold); border-color: var(--accent-gold); }
+    .empty { color: var(--text-muted); text-align: center; padding: 32px; }
 </style>
 {% endblock %}
 
@@ -95,7 +76,7 @@
     <h1>Stock Watchlist</h1>
 
     {% if request.args.get('uploaded') %}
-    <div id="upload-banner" style="background:#dcfce7; border:1px solid #16a34a; color:#15803d; padding:10px 16px; border-radius:6px; margin-bottom:16px; font-size:0.95rem;">
+    <div id="upload-banner" style="background:var(--bg-card); border:1px solid var(--price-up); color:var(--price-up); padding:10px 16px; border-radius:6px; margin-bottom:16px; font-size:0.95rem;">
         CSV uploaded successfully.
     </div>
     <script>setTimeout(function(){ var b = document.getElementById('upload-banner'); if(b) b.style.display='none'; }, 3000);</script>
@@ -106,11 +87,11 @@
         <button type="submit">Add</button>
     </form>
     <form action="/refresh-all" method="POST" style="display:inline-flex;">
-        <button type="submit" style="background:#6b7280;" onclick="this.textContent='Running in background…'; this.disabled=true;">↻ Refresh All</button>
+        <button type="submit" style="background:var(--bg-hover); color:var(--text-muted);" onclick="this.textContent='Running in background…'; this.disabled=true;">↻ Refresh All</button>
     </form>
     <form action="/upload" method="POST" enctype="multipart/form-data" style="display:inline-flex; gap:8px; margin-left:12px;">
         <input type="file" name="file" accept=".csv" required style="font-size:0.95rem;">
-        <button type="submit" style="background:#16a34a;">Upload CSV</button>
+        <button type="submit">Upload CSV</button>
     </form>
 
     {% if stocks %}
@@ -155,7 +136,7 @@
                         <strong>{{ stock.ticker }}</strong>
                     </a>
                     {% if stock.name != stock.ticker %}
-                    <br><small style="color: #888;">{{ stock.name }}</small>
+                    <br><small style="color: var(--text-muted);">{{ stock.name }}</small>
                     {% endif %}
                 </td>
                 <td>
@@ -167,7 +148,7 @@
                 </td>
                 <td>
                     {% if stock.change_pct is not none %}
-                        <span class="{{ 'positive' if stock.change_pct >= 0 else 'negative' }}">
+                        <span class="{{ 'up' if stock.change_pct >= 0 else 'down' }}">
                             {{ '+' if stock.change_pct >= 0 else '' }}{{ "%.2f"|format(stock.change_pct) }}%
                         </span>
                     {% else %}
@@ -176,7 +157,7 @@
                 </td>
                 <td>
                     {% if stock.return_6m is not none %}
-                        <span class="{{ 'positive' if stock.return_6m >= 0 else 'negative' }}">
+                        <span class="{{ 'up' if stock.return_6m >= 0 else 'down' }}">
                             {{ '+' if stock.return_6m > 0 else '' }}{{ stock.return_6m }}%
                         </span>
                     {% else %}
@@ -185,7 +166,7 @@
                 </td>
                 <td>
                     {% if stock.return_1y is not none %}
-                        <span class="{{ 'positive' if stock.return_1y >= 0 else 'negative' }}">
+                        <span class="{{ 'up' if stock.return_1y >= 0 else 'down' }}">
                             {{ '+' if stock.return_1y > 0 else '' }}{{ stock.return_1y }}%
                         </span>
                     {% else %}
@@ -229,7 +210,7 @@
                 </td>
                 <td>
                     {% if stock.cash_conversion is not none %}
-                        <span class="{{ 'positive' if stock.cash_conversion >= 100 else 'negative' }}">
+                        <span class="{{ 'up' if stock.cash_conversion >= 100 else 'down' }}">
                             {{ stock.cash_conversion }}%
                         </span>
                     {% else %}
@@ -252,14 +233,14 @@
                 </td>
                 <td>
                     {% if stock.roic is not none %}
-                        <span class="{{ 'positive' if stock.roic >= 15 else '' }}">{{ stock.roic }}%</span>
+                        <span class="{{ 'up' if stock.roic >= 15 else '' }}">{{ stock.roic }}%</span>
                     {% else %}
                         —
                     {% endif %}
                 </td>
                 <td>
                     {% if stock.rev_growth_3yr is not none %}
-                        <span class="{{ 'positive' if stock.rev_growth_3yr >= 0 else 'negative' }}">
+                        <span class="{{ 'up' if stock.rev_growth_3yr >= 0 else 'down' }}">
                             {{ '+' if stock.rev_growth_3yr > 0 else '' }}{{ stock.rev_growth_3yr }}%
                         </span>
                     {% else %}
@@ -268,7 +249,7 @@
                 </td>
                 <td>
                     {% if stock.earn_growth_3yr is not none %}
-                        <span class="{{ 'positive' if stock.earn_growth_3yr >= 0 else 'negative' }}">
+                        <span class="{{ 'up' if stock.earn_growth_3yr >= 0 else 'down' }}">
                             {{ '+' if stock.earn_growth_3yr > 0 else '' }}{{ stock.earn_growth_3yr }}%
                         </span>
                     {% else %}
@@ -277,7 +258,7 @@
                 </td>
                 <td>
                     {% if stock.eps_growth_1yr is not none %}
-                        <span class="{{ 'positive' if stock.eps_growth_1yr >= 0 else 'negative' }}">
+                        <span class="{{ 'up' if stock.eps_growth_1yr >= 0 else 'down' }}">
                             {{ '+' if stock.eps_growth_1yr > 0 else '' }}{{ stock.eps_growth_1yr }}%
                         </span>
                     {% else %}
@@ -293,7 +274,7 @@
                 </td>
                 <td>
                     {% if stock.upside_pct is not none %}
-                        <span class="{{ 'positive' if stock.upside_pct >= 0 else 'negative' }}">
+                        <span class="{{ 'up' if stock.upside_pct >= 0 else 'down' }}">
                             {{ '+' if stock.upside_pct > 0 else '' }}{{ stock.upside_pct }}%
                         </span>
                     {% else %}
@@ -302,7 +283,7 @@
                 </td>
                 <td>
                     {% if stock.analyst_rating %}
-                        <span class="{{ 'positive' if stock.analyst_rating == 'Buy' else ('negative' if stock.analyst_rating == 'Sell' else '') }}">
+                        <span class="{{ 'up' if stock.analyst_rating == 'Buy' else ('down' if stock.analyst_rating == 'Sell' else '') }}">
                             {{ stock.analyst_rating }}
                         </span>
                     {% else %}
@@ -314,7 +295,7 @@
                         {% if stock.buffett_buy_price is not none %}
                             ${{ "%.2f"|format(stock.buffett_buy_price) }}
                         {% else %}
-                            <span style="color:#bbb">click to set</span>
+                            <span style="color:var(--text-muted)">click to set</span>
                         {% endif %}
                     </span>
                 </td>
@@ -323,13 +304,13 @@
                         {% if stock.buffett_buy_price_date is not none %}
                             {{ stock.buffett_buy_price_date }}
                         {% else %}
-                            <span style="color:#bbb">click to set</span>
+                            <span style="color:var(--text-muted)">click to set</span>
                         {% endif %}
                     </span>
                 </td>
                 <td>
                     {% if stock.gap_from_buffett is not none %}
-                        <span class="{{ 'positive' if stock.gap_from_buffett <= 0 else 'negative' }}">
+                        <span class="{{ 'up' if stock.gap_from_buffett <= 0 else 'down' }}">
                             {{ '+' if stock.gap_from_buffett > 0 else '' }}{{ "%.1f"|format(stock.gap_from_buffett) }}%
                         </span>
                     {% else %}
@@ -341,13 +322,13 @@
                         {% if stock.as_bear_case is not none %}
                             ${{ "%.2f"|format(stock.as_bear_case) }}
                         {% else %}
-                            <span style="color:#bbb">click to set</span>
+                            <span style="color:var(--text-muted)">click to set</span>
                         {% endif %}
                     </span>
                 </td>
                 <td>
                     {% if stock.gap_from_as is not none %}
-                        <span class="{{ 'positive' if stock.gap_from_as <= 0 else 'negative' }}">
+                        <span class="{{ 'up' if stock.gap_from_as <= 0 else 'down' }}">
                             {{ '+' if stock.gap_from_as > 0 else '' }}{{ "%.1f"|format(stock.gap_from_as) }}%
                         </span>
                     {% else %}
@@ -359,7 +340,7 @@
                         {% if stock.chance_of_10x is not none %}
                             {{ "%.0f"|format(stock.chance_of_10x) }}%
                         {% else %}
-                            <span style="color:#bbb">click to set</span>
+                            <span style="color:var(--text-muted)">click to set</span>
                         {% endif %}
                     </span>
                 </td>
@@ -458,7 +439,7 @@
                 input.step = field === 'chance_of_10x' ? '1' : '0.01';
             }
             input.value = currentVal;
-            input.style.cssText = 'width: ' + (isDate ? '130px' : '90px') + '; padding: 2px 6px; border: 1px solid #0070f3; border-radius: 4px; font-size: 0.95rem; outline: none;';
+            input.style.cssText = 'width: ' + (isDate ? '130px' : '90px') + '; padding: 2px 6px; border: 1px solid var(--accent-gold); border-radius: 4px; font-size: 0.95rem; outline: none;';
 
             cell.innerHTML = '';
             cell.appendChild(input);
@@ -470,7 +451,7 @@
             function restoreDisplay(val) {
                 let text;
                 if (val === '' || val === null) {
-                    text = '<span style="color:#bbb">click to set</span>';
+                    text = '<span style="color:var(--text-muted)">click to set</span>';
                 } else if (field === 'buffett_buy_price' || field === 'as_bear_case') {
                     text = '$' + parseFloat(val).toFixed(2);
                 } else if (field === 'buffett_buy_price_date') {

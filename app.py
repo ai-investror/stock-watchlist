@@ -406,11 +406,11 @@ def compute_metric_colors(stock, thresholds):
         if val is None:
             return ''
         if direction == 'min':
-            if val >= thresh: return 'positive'
-            if val < 0: return 'negative'
+            if val >= thresh: return 'up'
+            if val < 0: return 'down'
             return ''
         else:
-            return 'positive' if val <= thresh else ''
+            return 'up' if val <= thresh else ''
     t = thresholds
     return {
         'roic':       mc(stock.get('roic'),           t.get('roic', 15)),
@@ -756,6 +756,11 @@ def stock_detail(ticker):
     thresholds = load_thresholds()
     colors = compute_metric_colors(data, thresholds)
     return render_template('stock_detail.html', stock=data, colors=colors)
+
+
+@app.route('/analyze')
+def analyze():
+    return render_template('analyze.html')
 
 
 @app.route('/search')

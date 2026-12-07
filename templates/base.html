@@ -4,55 +4,67 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Stock Watchlist{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='StockAnalyzerTheme.css') }}">
     <style>
         * { box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            margin: 0;
-            background: #f5f5f5;
-            color: #333;
+        body { margin: 0; }
+        input, input[type="text"], input[type="number"], input[type="date"] {
+            background: var(--bg-hover);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 6px;
         }
+        input::placeholder { color: var(--text-muted); }
         nav {
             position: sticky;
             top: 0;
             z-index: 100;
-            background: white;
-            border-bottom: 1px solid #e5e7eb;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
             justify-content: space-between;
             padding: 0 24px;
             height: 52px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
         }
         .nav-brand {
             font-weight: 600;
             font-size: 1rem;
-            color: #111;
+            color: var(--text-main);
             text-decoration: none;
         }
+        .nav-link {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-left: 16px;
+        }
+        .nav-link:hover { background: var(--bg-hover); color: var(--text-main); }
         .nav-dropdown { position: relative; }
         .nav-dropdown-btn {
             background: none;
             border: none;
             font-size: 0.95rem;
-            color: #444;
+            color: var(--text-muted);
             cursor: pointer;
             padding: 8px 12px;
             border-radius: 6px;
             font-family: inherit;
         }
-        .nav-dropdown-btn:hover { background: #f3f4f6; }
+        .nav-dropdown-btn:hover { background: var(--bg-hover); }
         .nav-dropdown-menu {
             display: none;
             position: absolute;
             right: 0;
             top: 100%;
             padding-top: 4px;
-            background: white;
-            border: 1px solid #e5e7eb;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
             border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
             min-width: 190px;
             z-index: 200;
         }
@@ -60,18 +72,21 @@
         .nav-dropdown-menu a {
             display: block;
             padding: 10px 16px;
-            color: #333;
+            color: var(--text-main);
             text-decoration: none;
             font-size: 0.9rem;
             border-radius: 8px;
         }
-        .nav-dropdown-menu a:hover { background: #f9fafb; }
+        .nav-dropdown-menu a:hover { background: var(--bg-hover); }
     </style>
     {% block head %}{% endblock %}
 </head>
 <body>
     <nav>
-        <a href="/" class="nav-brand">Stock Watchlist</a>
+        <div style="display:flex; align-items:center; gap:4px;">
+            <a href="/" class="nav-brand">Stock Watchlist</a>
+            <a href="/analyze" class="nav-link">Analyze Stock</a>
+        </div>
         <div class="nav-dropdown">
             <button class="nav-dropdown-btn">Settings ▾</button>
             <div class="nav-dropdown-menu">

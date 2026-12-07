@@ -15,26 +15,10 @@
         margin-bottom: 32px;
     }
     .search-form { display: flex; gap: 8px; }
-    .search-form input {
-        padding: 8px 12px;
-        font-size: 1rem;
-        border: 1px solid #ccc;
-        border-radius: 6px;
-        width: 160px;
-    }
-    .search-form button {
-        padding: 8px 16px;
-        font-size: 1rem;
-        background: #0070f3;
-        color: white;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-    }
-    .search-form button:hover { background: #0051a2; }
+    .search-form input { padding: 8px 12px; font-size: 1rem; width: 160px; }
     .stock-header { margin-bottom: 32px; }
     .stock-header h1 { font-size: 2.2rem; margin: 0 0 4px 0; }
-    .stock-header .company-name { font-size: 1.1rem; color: #666; }
+    .stock-header .company-name { font-size: 1.1rem; color: var(--text-muted); }
     .stock-header .price { font-size: 1.6rem; font-weight: 600; margin-top: 8px; display: block; }
     .metrics-grid {
         display: grid;
@@ -43,25 +27,23 @@
     }
     @media (max-width: 600px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
     .metric-card {
-        background: white;
         border-radius: 8px;
         padding: 20px;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
     }
     .metric-label {
         font-size: 0.8rem;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #888;
+        color: var(--text-muted);
         margin-bottom: 8px;
     }
-    .metric-value { font-size: 1.5rem; font-weight: 600; color: #111; }
-    .metric-value.positive { color: #16a34a; }
-    .metric-value.negative { color: #dc2626; }
-    .metric-value.empty { color: #bbb; font-weight: 400; font-size: 1.1rem; }
-    .metric-sub { font-size: 0.85rem; color: #888; margin-top: 4px; }
-    .metric-sub.positive { color: #16a34a; }
-    .metric-sub.negative { color: #dc2626; }
+    .metric-value { font-size: 1.5rem; font-weight: 600; color: var(--text-main); }
+    .metric-value.up   { color: var(--price-up); }
+    .metric-value.down { color: var(--price-down); }
+    .metric-value.empty { color: var(--text-muted); font-weight: 400; font-size: 1.1rem; }
+    .metric-sub { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+    .metric-sub.up   { color: var(--price-up); }
+    .metric-sub.down { color: var(--price-down); }
 </style>
 {% endblock %}
 
@@ -86,7 +68,7 @@
 
     <div class="metrics-grid">
 
-        <div class="metric-card">
+        <div class="metric-card card">
             <div class="metric-label">ROIC</div>
             {% if stock.roic is not none %}
                 <div class="metric-value {{ colors.roic }}">{{ stock.roic }}%</div>
@@ -95,7 +77,7 @@
             {% endif %}
         </div>
 
-        <div class="metric-card">
+        <div class="metric-card card">
             <div class="metric-label">FCF Yield</div>
             {% if stock.fcf_yield is not none %}
                 <div class="metric-value {{ colors.fcf_yield }}">{{ stock.fcf_yield }}%</div>
@@ -104,7 +86,7 @@
             {% endif %}
         </div>
 
-        <div class="metric-card">
+        <div class="metric-card card">
             <div class="metric-label">FCF Growth (3yr CAGR)</div>
             {% if stock.fcf_growth_3yr is not none %}
                 <div class="metric-value {{ colors.fcf_growth }}">
@@ -115,7 +97,7 @@
             {% endif %}
         </div>
 
-        <div class="metric-card">
+        <div class="metric-card card">
             <div class="metric-label">P/E</div>
             {% if stock.pe is not none %}
                 <div class="metric-value {{ colors.pe }}">{{ stock.pe }}x</div>
@@ -124,10 +106,10 @@
             {% endif %}
         </div>
 
-        <div class="metric-card">
+        <div class="metric-card card">
             <div class="metric-label">Analyst Rating</div>
             {% if stock.analyst_rating %}
-                <div class="metric-value {{ 'positive' if stock.analyst_rating == 'Buy' else ('negative' if stock.analyst_rating == 'Sell' else '') }}">
+                <div class="metric-value {{ 'up' if stock.analyst_rating == 'Buy' else ('down' if stock.analyst_rating == 'Sell' else '') }}">
                     {{ stock.analyst_rating }}
                 </div>
             {% else %}
@@ -135,12 +117,12 @@
             {% endif %}
         </div>
 
-        <div class="metric-card">
+        <div class="metric-card card">
             <div class="metric-label">12M Price Target</div>
             {% if stock.price_target is not none %}
                 <div class="metric-value">${{ "%.2f"|format(stock.price_target) }}</div>
                 {% if stock.upside_pct is not none %}
-                <div class="metric-sub {{ 'positive' if stock.upside_pct >= 0 else 'negative' }}">
+                <div class="metric-sub {{ 'up' if stock.upside_pct >= 0 else 'down' }}">
                     {{ '+' if stock.upside_pct > 0 else '' }}{{ stock.upside_pct }}% upside
                 </div>
                 {% endif %}
@@ -149,7 +131,7 @@
             {% endif %}
         </div>
 
-        <div class="metric-card">
+        <div class="metric-card card">
             <div class="metric-label">5Y Return</div>
             {% if stock.return_5y is not none %}
                 <div class="metric-value {{ colors.return_5y }}">
@@ -165,7 +147,7 @@
             {% endif %}
         </div>
 
-        <div class="metric-card">
+        <div class="metric-card card">
             <div class="metric-label">Dividend Yield</div>
             {% if stock.div_yield is not none %}
                 <div class="metric-value {{ colors.div_yield }}">{{ stock.div_yield }}%</div>
@@ -174,7 +156,7 @@
             {% endif %}
         </div>
 
-        <div class="metric-card">
+        <div class="metric-card card">
             <div class="metric-label">Div Growth ({{ stock.div_growth_years }}yr CAGR)</div>
             {% if stock.div_growth_10yr is not none %}
                 <div class="metric-value {{ colors.div_growth }}">
