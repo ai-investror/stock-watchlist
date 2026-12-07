@@ -47,6 +47,21 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 
 **Navigation menu**
 - Settings → Financial Thresholds: set your own green/red thresholds for each metric on the detail page
+- Analyze Stock: search any ticker directly from the nav bar without going through the watchlist
+
+**Theme**
+- Navy/Gold dark theme defined in `static/StockAnalyzerTheme.css`
+- Color palette:
+  - Page background: `#0F1B2D` (deep navy)
+  - Cards / table background: `#1A2B45` (medium navy)
+  - Hover / selected rows: `#243A5C` (lighter navy)
+  - Body text: `#F1F5F9` (near white)
+  - Labels / muted text: `#94A3B8` (slate grey)
+  - Gains / good metrics: `#34D399` (green)
+  - Losses / bad metrics: `#F87171` (red)
+  - Buttons / highlights: `#D4A64A` (gold)
+  - Borders: `#2C4166`
+- CSS variables are defined under `:root {}` so the whole palette can be swapped by editing one file
 
 ## Branches & deployment
 
