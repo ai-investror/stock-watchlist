@@ -24,13 +24,18 @@ HEADERS = {
 FUNDAMENTAL_REFRESH_DAYS = 90
 
 THRESHOLD_DEFS = [
-    {'key': 'roic',       'label': 'ROIC',              'default': 15, 'unit': '%', 'direction': 'min'},
-    {'key': 'fcf_yield',  'label': 'FCF Yield',          'default': 4,  'unit': '%', 'direction': 'min'},
-    {'key': 'fcf_growth', 'label': 'FCF Growth (3yr)',   'default': 0,  'unit': '%', 'direction': 'min'},
-    {'key': 'pe',         'label': 'P/E',                'default': 25, 'unit': 'x', 'direction': 'max'},
-    {'key': 'return_5y',  'label': '5Y Return',          'default': 0,  'unit': '%', 'direction': 'min'},
-    {'key': 'div_yield',  'label': 'Dividend Yield',     'default': 0,  'unit': '%', 'direction': 'min'},
-    {'key': 'div_growth', 'label': 'Dividend Growth',    'default': 0,  'unit': '%', 'direction': 'min'},
+    {'key': 'roic',        'label': 'ROIC',                     'default': 15, 'unit': '%', 'direction': 'min'},
+    {'key': 'rev_growth',  'label': 'Revenue Growth (3yr)',      'default': 5,  'unit': '%', 'direction': 'min'},
+    {'key': 'earn_growth', 'label': 'Net Income Growth (3yr)',   'default': 5,  'unit': '%', 'direction': 'min'},
+    {'key': 'fcf_growth',  'label': 'FCF Growth (3yr)',          'default': 0,  'unit': '%', 'direction': 'min'},
+    {'key': 'lt_liab_fcf', 'label': 'LT Debt / 5yr avg FCF',    'default': 5,  'unit': 'x', 'direction': 'max'},
+    {'key': 'shares_cagr', 'label': 'Shares Outstanding CAGR',  'default': 0,  'unit': '%', 'direction': 'max'},
+    {'key': 'fcf_yield',   'label': 'FCF Yield',                 'default': 4,  'unit': '%', 'direction': 'min'},
+    {'key': 'pe',          'label': 'P/E',                       'default': 25, 'unit': 'x', 'direction': 'max'},
+    {'key': 'peg',         'label': 'PEG',                       'default': 1,  'unit': 'x', 'direction': 'max'},
+    {'key': 'div_yield',   'label': 'Dividend Yield',            'default': 0,  'unit': '%', 'direction': 'min'},
+    {'key': 'div_growth',  'label': 'Dividend Growth',           'default': 0,  'unit': '%', 'direction': 'min'},
+    {'key': 'return_5y',   'label': '5Y Return',                 'default': 0,  'unit': '%', 'direction': 'min'},
 ]
 
 
@@ -413,14 +418,19 @@ def compute_metric_colors(stock, thresholds):
             return 'up' if val <= thresh else ''
     t = thresholds
     return {
-        'roic':       mc(stock.get('roic'),           t.get('roic', 15)),
-        'fcf_yield':  mc(stock.get('fcf_yield'),      t.get('fcf_yield', 4)),
-        'fcf_growth': mc(stock.get('fcf_growth_3yr'), t.get('fcf_growth', 0)),
-        'pe':         mc(stock.get('pe'),             t.get('pe', 25), 'max'),
-        'return_5y':  mc(stock.get('return_5y'),      t.get('return_5y', 0)),
-        'return_cagr':mc(stock.get('return_5y_cagr'), t.get('return_5y', 0)),
-        'div_yield':  mc(stock.get('div_yield'),      t.get('div_yield', 0)),
-        'div_growth': mc(stock.get('div_growth_10yr'),t.get('div_growth', 0)),
+        'roic':        mc(stock.get('roic'),            t.get('roic', 15)),
+        'rev_growth':  mc(stock.get('rev_growth_3yr'),  t.get('rev_growth', 5)),
+        'earn_growth': mc(stock.get('earn_growth_3yr'), t.get('earn_growth', 5)),
+        'fcf_growth':  mc(stock.get('fcf_growth_3yr'),  t.get('fcf_growth', 0)),
+        'lt_liab_fcf': mc(stock.get('lt_liab_to_fcf'),  t.get('lt_liab_fcf', 5), 'max'),
+        'shares_cagr': mc(stock.get('shares_cagr_3yr'), t.get('shares_cagr', 0), 'max'),
+        'fcf_yield':   mc(stock.get('fcf_yield'),       t.get('fcf_yield', 4)),
+        'pe':          mc(stock.get('pe'),              t.get('pe', 25), 'max'),
+        'peg':         mc(stock.get('peg'),             t.get('peg', 1),  'max'),
+        'div_yield':   mc(stock.get('div_yield'),       t.get('div_yield', 0)),
+        'div_growth':  mc(stock.get('div_growth_10yr'), t.get('div_growth', 0)),
+        'return_5y':   mc(stock.get('return_5y'),       t.get('return_5y', 0)),
+        'return_cagr': mc(stock.get('return_5y_cagr'),  t.get('return_5y', 0)),
     }
 
 
@@ -430,11 +440,15 @@ def scrape_detail(ticker):
     ticker = ticker.upper()
     result = {
         'ticker': ticker, 'name': ticker,
-        'price': None, 'mkt_cap': None, 'pe': None,
+        'price': None, 'mkt_cap': None,
+        'roic': None,
+        'rev_growth_3yr': None, 'earn_growth_3yr': None, 'fcf_growth_3yr': None,
+        'lt_liab_to_fcf': None, 'shares_cagr_3yr': None,
+        'fcf': None, 'fcf_yield': None,
+        'pe': None, 'peg': None,
+        'div_yield': None, 'div_growth_10yr': None, 'div_growth_years': None,
+        'return_5y': None, 'return_5y_cagr': None,
         'analyst_rating': None, 'price_target': None, 'upside_pct': None,
-        'div_yield': None, 'fcf': None, 'fcf_growth_3yr': None,
-        'fcf_yield': None, 'roic': None, 'return_5y': None, 'return_5y_cagr': None,
-        'div_growth_10yr': None, 'div_growth_years': None,
     }
 
     def fetch_overview():
@@ -467,18 +481,33 @@ def scrape_detail(ticker):
             result['div_yield'] = safe_round(float(m.group(1)), 2)
         else:
             result['div_yield'] = safe_round(parse_pct(div_str), 2)
+        # Try PEG from overview KV (key name varies by site version)
+        for peg_key in ('PEG Ratio', 'PEG'):
+            v = parse_float(kv.get(peg_key))
+            if v is not None:
+                result['peg'] = safe_round(v, 2)
+                break
 
     def fetch_income():
         soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/')
         if not soup:
             return
         tables = parse_tables(soup)
-        oi_row = find_data_row(tables, 'Operating Income')
-        ni_row = find_data_row(tables, 'Net Income')
+        oi_row  = find_data_row(tables, 'Operating Income')
+        ni_row  = find_data_row(tables, 'Net Income')
+        rev_row = find_data_row(tables, 'Revenue')
         if oi_row:
             result['_oi_m'] = m_float(oi_row[0])
         if ni_row:
             result['_ni_m'] = m_float(ni_row[0])
+            if len(ni_row) >= 5:
+                e_new, e_old = m_float(ni_row[1]), m_float(ni_row[4])
+                if e_new and e_old and e_old > 0 and e_new > 0:
+                    result['earn_growth_3yr'] = safe_round(((e_new / e_old) ** (1/3) - 1) * 100, 1)
+        if rev_row and len(rev_row) >= 5:
+            r_new, r_old = m_float(rev_row[1]), m_float(rev_row[4])
+            if r_new and r_old and r_old > 0:
+                result['rev_growth_3yr'] = safe_round(((r_new / r_old) ** (1/3) - 1) * 100, 1)
 
     def fetch_cashflow():
         soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/cash-flow-statement/')
@@ -493,6 +522,10 @@ def scrape_detail(ticker):
                 f_new, f_old = m_float(fcf_row[1]), m_float(fcf_row[4])
                 if f_new and f_old and f_old > 0 and f_new > 0:
                     result['fcf_growth_3yr'] = safe_round(((f_new / f_old) ** (1/3) - 1) * 100, 1)
+            fcf_vals = [m_float(fcf_row[i]) for i in range(1, min(6, len(fcf_row)))]
+            valid_fcf = [v for v in fcf_vals if v is not None]
+            if valid_fcf:
+                result['_fcf_5yr_avg_m'] = sum(valid_fcf) / len(valid_fcf)
         if tax_row:
             for v in tax_row:
                 f = m_float(v)
@@ -508,6 +541,35 @@ def scrape_detail(ticker):
         result['_debt_m']   = m_float(tbl_val(tables, 'Total Debt'))
         result['_equity_m'] = m_float(tbl_val(tables, "Shareholders' Equity"))
         result['_cash_m']   = m_float(tbl_val(tables, 'Cash & Equivalents'))
+        lt_liab = m_float(tbl_val(tables, 'Long-Term Debt'))
+        if lt_liab is not None:
+            result['_lt_liab_m'] = lt_liab
+        shares_row = None
+        for label in ('Total Common Shares Outstanding', 'Filing Date Shares Outstanding',
+                      'Shares Outstanding', 'Common Shares Outstanding'):
+            shares_row = tbl_row(tables, label)
+            if shares_row:
+                break
+        if shares_row and len(shares_row) >= 4:
+            s_new = m_float(shares_row[0])
+            s_old = m_float(shares_row[3])
+            if s_new and s_old and s_old > 0:
+                result['shares_cagr_3yr'] = safe_round(((s_new / s_old) ** (1/3) - 1) * 100, 1)
+
+    def fetch_ratios():
+        # Backup source for PEG if overview didn't have it
+        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/ratios/')
+        if not soup:
+            return
+        tables = parse_tables(soup)
+        if result.get('peg') is None:
+            for label in ('PEG Ratio', 'P/E Growth', 'PEG'):
+                row = tbl_row(tables, label)
+                if row:
+                    v = parse_float(row[0])
+                    if v is not None:
+                        result['peg'] = safe_round(v, 2)
+                    break
 
     def fetch_history():
         hist = sa_api(f'{SA_API}/{ticker.lower()}/history?range=5Y&period=Monthly')
@@ -539,16 +601,15 @@ def scrape_detail(ticker):
                 break
             years = sorted(annual.keys(), reverse=True)
             recent_yr, old_yr = years[0], years[-1]
-            recent_div, old_div = annual[recent_yr], annual[old_yr]
             n = recent_yr - old_yr
-            if recent_div and old_div and old_div > 0 and n > 0:
-                result['div_growth_10yr'] = safe_round(((recent_div / old_div) ** (1/n) - 1) * 100, 1)
+            if annual[recent_yr] and annual[old_yr] and annual[old_yr] > 0 and n > 0:
+                result['div_growth_10yr'] = safe_round(((annual[recent_yr] / annual[old_yr]) ** (1/n) - 1) * 100, 1)
                 result['div_growth_years'] = n
             break
 
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with ThreadPoolExecutor(max_workers=7) as ex:
         for f in [fetch_overview, fetch_income, fetch_cashflow,
-                  fetch_balance, fetch_history, fetch_dividends]:
+                  fetch_balance, fetch_ratios, fetch_history, fetch_dividends]:
             ex.submit(f)
 
     # ROIC
@@ -567,7 +628,14 @@ def scrape_detail(ticker):
     if fcf and mkt_cap and mkt_cap > 0:
         result['fcf_yield'] = safe_round((fcf / mkt_cap) * 100, 1)
 
-    for k in ['_oi_m', '_ni_m', '_tax_m', '_debt_m', '_equity_m', '_cash_m']:
+    # LT Debt / 5yr avg FCF
+    lt_liab = result.get('_lt_liab_m')
+    fcf_avg = result.get('_fcf_5yr_avg_m')
+    if lt_liab is not None and fcf_avg and fcf_avg > 0:
+        result['lt_liab_to_fcf'] = safe_round(lt_liab / fcf_avg, 1)
+
+    for k in ['_oi_m', '_ni_m', '_tax_m', '_debt_m', '_equity_m', '_cash_m',
+              '_lt_liab_m', '_fcf_5yr_avg_m']:
         result.pop(k, None)
 
     return result
