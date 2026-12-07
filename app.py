@@ -725,7 +725,7 @@ def upload():
         elif update_data:
             supabase.table('watchlist').update(update_data).eq('ticker', ticker).execute()
 
-    return redirect(url_for('index', uploaded=1))
+    return redirect(url_for('settings_upload', uploaded=1))
 
 
 @app.route('/refresh-all', methods=['POST'])
@@ -788,6 +788,11 @@ def save_thresholds():
                 {'key': f"threshold_{t['key']}", 'value': val}
             ).execute()
     return redirect(url_for('settings_thresholds', saved=1))
+
+
+@app.route('/settings/upload')
+def settings_upload():
+    return render_template('settings_upload.html')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Upload CSV — Settings{% endblock %}
+
+{% block head %}
+<style>
+    .page-content {
+        max-width: 600px;
+        margin: 32px auto;
+        padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 24px; }
+    .breadcrumb a { text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    h1 { font-size: 1.6rem; margin: 0 0 8px 0; }
+    .subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 32px; }
+    .upload-card {
+        padding: 24px;
+        border-radius: 8px;
+        margin-bottom: 24px;
+    }
+    .upload-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .hint {
+        margin-top: 20px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        line-height: 1.6;
+    }
+    .hint code {
+        background: var(--bg-hover);
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 0.82rem;
+    }
+    .success-banner {
+        background: var(--bg-card);
+        border: 1px solid var(--price-up);
+        color: var(--price-up);
+        padding: 10px 16px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        font-size: 0.95rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+    <div class="breadcrumb">
+        <a href="/">Watchlist</a> › Settings › Upload CSV
+    </div>
+
+    <h1>Upload CSV</h1>
+    <p class="subtitle">Bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case.</p>
+
+    {% if request.args.get('uploaded') %}
+    <div id="success-banner" class="success-banner">CSV uploaded successfully.</div>
+    <script>setTimeout(function(){ var b = document.getElementById('success-banner'); if(b) b.style.display='none'; }, 3000);</script>
+    {% endif %}
+
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+        <div class="upload-card card">
+            <div class="upload-row">
+                <input type="file" name="file" accept=".csv" required style="font-size:0.95rem; color:var(--text-main);">
+                <button type="submit">Upload</button>
+            </div>
+            <div class="hint">
+                Expected columns (header row required):<br>
+                <code>Ticker</code> &nbsp;·&nbsp;
+                <code>Buffet Buy Price</code> &nbsp;·&nbsp;
+                <code>BPP Date</code> &nbsp;·&nbsp;
+                <code>AS Bear Case</code><br><br>
+                Only <code>Ticker</code> is required. Any missing columns are ignored.
+                New tickers are added; existing tickers have their values updated.
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

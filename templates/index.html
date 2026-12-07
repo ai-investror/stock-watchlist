@@ -75,23 +75,12 @@
 <div class="page-content">
     <h1>Stock Watchlist</h1>
 
-    {% if request.args.get('uploaded') %}
-    <div id="upload-banner" style="background:var(--bg-card); border:1px solid var(--price-up); color:var(--price-up); padding:10px 16px; border-radius:6px; margin-bottom:16px; font-size:0.95rem;">
-        CSV uploaded successfully.
-    </div>
-    <script>setTimeout(function(){ var b = document.getElementById('upload-banner'); if(b) b.style.display='none'; }, 3000);</script>
-    {% endif %}
-
     <form action="/add" method="POST" style="display:inline-flex; gap:8px; margin-right:12px;">
         <input type="text" name="ticker" placeholder="e.g. AAPL" autocomplete="off" autofocus>
         <button type="submit">Add</button>
     </form>
     <form action="/refresh-all" method="POST" style="display:inline-flex;">
         <button type="submit" style="background:var(--bg-hover); color:var(--text-muted);" onclick="this.textContent='Running in background…'; this.disabled=true;">↻ Refresh All</button>
-    </form>
-    <form action="/upload" method="POST" enctype="multipart/form-data" style="display:inline-flex; gap:8px; margin-left:12px;">
-        <input type="file" name="file" accept=".csv" required style="font-size:0.95rem;">
-        <button type="submit">Upload CSV</button>
     </form>
 
     {% if stocks %}
