@@ -644,8 +644,10 @@ def index():
 
     stale_daily = [x for x in watchlist if is_stale_daily(x)]
     if stale_daily:
-        with ThreadPoolExecutor(max_workers=3) as ex:
-            ex.map(refresh_daily, stale_daily)
+        def _run_daily(items):
+            with ThreadPoolExecutor(max_workers=3) as ex:
+                ex.map(refresh_daily, items)
+        threading.Thread(target=_run_daily, args=(stale_daily,), daemon=True).start()
 
     stale_fund = [x for x in watchlist if is_stale_fundamentals(x)][:10]
     if stale_fund:
@@ -653,8 +655,6 @@ def index():
             with ThreadPoolExecutor(max_workers=3) as ex:
                 ex.map(refresh_fundamentals, items)
         threading.Thread(target=_run_fund, args=(stale_fund,), daemon=True).start()
-
-    watchlist = load_watchlist()
 
     stocks = []
     for item in watchlist:
