@@ -32,6 +32,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Sort by any column — click header to sort ascending, click again for descending
 - Ticker column and header row stay frozen when scrolling
 - Refresh All button — re-scrapes all tickers, prioritising the stalest data first
+  - Prices and fundamentals refresh in the background — page loads instantly from cache
   - Fundamentals refresh automatically if older than 30 days
   - Internal requests parallelised (4 workers per stock) for speed on Render's free tier
 - Per-ticker refresh button (↻)
