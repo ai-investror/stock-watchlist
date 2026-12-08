@@ -7,7 +7,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 **Price & returns**
 - Last Price, Change %, 6 Month Return, 1 Year Return
 
-**Financials (auto-refreshed daily / quarterly)**
+**Financials (auto-refreshed daily / monthly)**
 - Revenue TTM, Earnings TTM, Net Profit Margin
 - Free Cash Flow TTM, Cash Conversion Ratio
 - P/FCF, P/E, ROIC (Return on Invested Capital)
@@ -31,7 +31,9 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 **UI**
 - Sort by any column — click header to sort ascending, click again for descending
 - Ticker column and header row stay frozen when scrolling
-- Refresh All button — force re-scrape all tickers instantly
+- Refresh All button — re-scrapes all tickers, prioritising the stalest data first
+  - Fundamentals refresh automatically if older than 30 days
+  - Internal requests parallelised (4 workers per stock) for speed on Render's free tier
 - Per-ticker refresh button (↻)
 - Add and remove tickers
 - Click any ticker to open a stock detail page
