@@ -28,7 +28,14 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Gap from AS Bear Case
 - P/FCF (Market Cap ÷ FCF)
 
-**UI**
+**Home page** (`/`)
+- Mission statement and ticker search box
+- Top 5 gainers and top 5 losers for the day — cards showing price, change %, analyst target, Buffett buy price
+- Watchlist preview: top 15 stocks by biggest discount to analyst price target — 7 columns (Ticker, Price, Change %, P/FCF, Analyst Target, Gap to Target, Gap to Buffett)
+- Preview table sortable by any column
+- All data served from Supabase cache — loads instantly
+
+**Watchlist** (`/watchlist`)
 - Sort by any column — click header to sort ascending, click again for descending
 - Ticker column and header row stay frozen when scrolling
 - Refresh All button — re-scrapes all tickers, prioritising the stalest data first
@@ -49,7 +56,8 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Metrics highlighted green/red based on configurable thresholds
 
 **Navigation menu**
-- Analyze Stock: search any ticker directly from the nav bar without going through the watchlist
+- Watchlist: go directly to the full watchlist table
+- Analyze: search any ticker directly from the nav bar without going through the watchlist
 - Settings → Financial Thresholds: set your own green/red thresholds for all 12 metrics on the detail page
 - Settings → Upload CSV: bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case from a CSV file
 
