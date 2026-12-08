@@ -21,7 +21,7 @@ HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
                   '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 }
-FUNDAMENTAL_REFRESH_DAYS = 90
+FUNDAMENTAL_REFRESH_DAYS = 30
 
 THRESHOLD_DEFS = [
     {'key': 'roic',        'label': 'ROIC',                     'default': 15, 'unit': '%', 'direction': 'min'},
@@ -282,111 +282,106 @@ def refresh_daily(item):
         print(f"Daily error {ticker}: {e}")
 
 
-# ── Quarterly refresh ─────────────────────────────────────────────────────────
+# ── Monthly refresh ───────────────────────────────────────────────────────────
 # Fetches: revenue, net income, FCF, ROIC, growth rates, EPS analyst estimate
 
 def refresh_fundamentals(item):
     ticker = item['ticker']
     try:
-        revenue = net_income = net_margin = None
-        rev_growth_3yr = earn_growth_3yr = None
-        operating_income_m = None  # kept in millions for ROIC calc
+        data = {
+            'revenue': None, 'net_income': None, 'net_margin': None,
+            'fcf': None, 'cash_conversion': None, 'roic': None,
+            'rev_growth_3yr': None, 'earn_growth_3yr': None, 'eps_growth_1yr': None,
+        }
 
-        # 1. Income statement
-        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/')
-        if soup:
+        def fetch_income():
+            soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/')
+            if not soup:
+                return
             tables = parse_tables(soup)
-
             rev_row = find_data_row(tables, 'Revenue')
             ni_row  = find_data_row(tables, 'Net Income')
             oi_row  = find_data_row(tables, 'Operating Income')
-
             if rev_row:
-                revenue = safe_round(m_to_b(rev_row[0]), 3)   # TTM → billions
-                # 3yr CAGR: index 1 = FY2025, index 4 = FY2022
+                data['revenue'] = safe_round(m_to_b(rev_row[0]), 3)
                 if len(rev_row) >= 5:
                     r_new, r_old = m_float(rev_row[1]), m_float(rev_row[4])
                     if r_new and r_old and r_old > 0:
-                        rev_growth_3yr = safe_round(((r_new / r_old) ** (1/3) - 1) * 100, 1)
-
+                        data['rev_growth_3yr'] = safe_round(((r_new / r_old) ** (1/3) - 1) * 100, 1)
             if ni_row:
-                net_income = safe_round(m_to_b(ni_row[0]), 3)
+                data['net_income'] = safe_round(m_to_b(ni_row[0]), 3)
                 if len(ni_row) >= 5:
                     e_new, e_old = m_float(ni_row[1]), m_float(ni_row[4])
                     if e_new and e_old and e_old > 0 and e_new > 0:
-                        earn_growth_3yr = safe_round(((e_new / e_old) ** (1/3) - 1) * 100, 1)
-
+                        data['earn_growth_3yr'] = safe_round(((e_new / e_old) ** (1/3) - 1) * 100, 1)
             if oi_row:
-                operating_income_m = m_float(oi_row[0])   # stays in millions
+                data['_oi_m'] = m_float(oi_row[0])
 
-            if revenue and net_income and revenue > 0:
-                net_margin = safe_round((net_income / revenue) * 100, 1)
-
-        # 2. Cash flow statement
-        fcf = cash_conversion = None
-        cash_income_tax_m = None
-        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/cash-flow-statement/')
-        if soup:
+        def fetch_cashflow():
+            soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/cash-flow-statement/')
+            if not soup:
+                return
             tables = parse_tables(soup)
-            fcf_row = tbl_row(tables, 'Free Cash Flow')       # Table 5
-            tax_row = tbl_row(tables, 'Cash Income Tax Paid') # Table 6
-
+            fcf_row = tbl_row(tables, 'Free Cash Flow')
+            tax_row = tbl_row(tables, 'Cash Income Tax Paid')
             if fcf_row:
-                fcf = safe_round(m_to_b(fcf_row[0]), 3)
+                data['fcf'] = safe_round(m_to_b(fcf_row[0]), 3)
             if tax_row:
-                # Scan past any '-' entries (e.g. TTM not yet reported for recent fiscal year-end)
                 for v in tax_row:
                     f = m_float(v)
                     if f is not None:
-                        cash_income_tax_m = f
+                        data['_tax_m'] = f
                         break
 
-            if fcf and net_income and net_income != 0:
-                cash_conversion = safe_round((fcf / net_income) * 100, 1)
-
-        # 3. Balance sheet → ROIC
-        roic = None
-        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/balance-sheet/')
-        if soup:
+        def fetch_balance():
+            soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/financials/balance-sheet/')
+            if not soup:
+                return
             tables = parse_tables(soup)
-            total_debt_m = m_float(tbl_val(tables, 'Total Debt'))
-            equity_m     = m_float(tbl_val(tables, "Shareholders' Equity"))
-            cash_m       = m_float(tbl_val(tables, 'Cash & Equivalents'))
+            data['_debt_m']   = m_float(tbl_val(tables, 'Total Debt'))
+            data['_equity_m'] = m_float(tbl_val(tables, "Shareholders' Equity"))
+            data['_cash_m']   = m_float(tbl_val(tables, 'Cash & Equivalents'))
 
-            if all(x is not None for x in [operating_income_m, cash_income_tax_m,
-                                            net_income, total_debt_m, equity_m, cash_m]):
-                ni_m  = net_income * 1000  # billions → millions
-                denom = ni_m + cash_income_tax_m
-                tax_rate = min(max(cash_income_tax_m / denom, 0), 0.5) if denom > 0 else 0.21
-                nopat = operating_income_m * (1 - tax_rate)
-                invested_capital = total_debt_m + equity_m - cash_m
-                if invested_capital != 0:
-                    roic = safe_round((nopat / invested_capital) * 100, 1)
-
-        # 4. Forecast page → 1yr analyst EPS growth consensus
-        eps_growth_1yr = None
-        soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/forecast/')
-        if soup:
+        def fetch_forecast():
+            soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/forecast/')
+            if not soup:
+                return
             tables = parse_tables(soup)
-            for header, data in tables:
+            for header, tbl_data in tables:
                 if header and header[0] == 'EPS Growth':
-                    avg = data.get('Avg', [])
+                    avg = tbl_data.get('Avg', [])
                     if avg:
-                        eps_growth_1yr = safe_round(parse_pct(avg[0]), 1)
+                        data['eps_growth_1yr'] = safe_round(parse_pct(avg[0]), 1)
                     break
 
-        supabase.table('watchlist').update({
-            'revenue':        revenue,
-            'net_income':     net_income,
-            'net_margin':     net_margin,
-            'fcf':            fcf,
-            'cash_conversion': cash_conversion,
-            'roic':           roic,
-            'rev_growth_3yr': rev_growth_3yr,
-            'earn_growth_3yr': earn_growth_3yr,
-            'eps_growth_1yr': eps_growth_1yr,
-            'fundamentals_updated_at': datetime.now(timezone.utc).isoformat(),
-        }).eq('ticker', ticker).execute()
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            for f in [fetch_income, fetch_cashflow, fetch_balance, fetch_forecast]:
+                ex.submit(f)
+
+        # Net margin
+        if data['revenue'] and data['net_income'] and data['revenue'] > 0:
+            data['net_margin'] = safe_round((data['net_income'] / data['revenue']) * 100, 1)
+
+        # Cash conversion
+        if data['fcf'] and data['net_income'] and data['net_income'] != 0:
+            data['cash_conversion'] = safe_round((data['fcf'] / data['net_income']) * 100, 1)
+
+        # ROIC
+        oi  = data.pop('_oi_m', None)
+        tax = data.pop('_tax_m', None)
+        ni  = data['net_income']
+        debt, equity, cash = data.pop('_debt_m', None), data.pop('_equity_m', None), data.pop('_cash_m', None)
+        if all(x is not None for x in [oi, tax, ni, debt, equity, cash]):
+            ni_m     = ni * 1000
+            denom    = ni_m + tax
+            tax_rate = min(max(tax / denom, 0), 0.5) if denom > 0 else 0.21
+            nopat    = oi * (1 - tax_rate)
+            ic       = debt + equity - cash
+            if ic != 0:
+                data['roic'] = safe_round((nopat / ic) * 100, 1)
+
+        data['fundamentals_updated_at'] = datetime.now(timezone.utc).isoformat()
+        supabase.table('watchlist').update(data).eq('ticker', ticker).execute()
         print(f"Fundamentals OK: {ticker}")
     except Exception as e:
         print(f"Fundamentals error {ticker}: {e}")
@@ -799,6 +794,7 @@ def upload():
 @app.route('/refresh-all', methods=['POST'])
 def refresh_all():
     watchlist = load_watchlist()
+    watchlist.sort(key=lambda x: x.get('fundamentals_updated_at') or '')
     def _run_all(items):
         with ThreadPoolExecutor(max_workers=3) as ex:
             ex.map(refresh_daily, items)
