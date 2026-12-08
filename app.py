@@ -656,6 +656,53 @@ def index():
                 ex.map(refresh_fundamentals, items)
         threading.Thread(target=_run_fund, args=(stale_fund,), daemon=True).start()
 
+    movers = [
+        {
+            'ticker':            item['ticker'],
+            'name':              item.get('company_name') or item['ticker'],
+            'price':             item.get('price'),
+            'change_pct':        item.get('change_pct'),
+            'price_target':      item.get('price_target'),
+            'buffett_buy_price': item.get('buffett_buy_price'),
+        }
+        for item in watchlist if item.get('change_pct') is not None
+    ]
+    movers.sort(key=lambda x: x['change_pct'], reverse=True)
+    top_gainers = movers[:5]
+    top_losers  = movers[-5:][::-1]
+
+    preview = []
+    for item in watchlist:
+        price             = item.get('price')
+        mkt_cap           = item.get('mkt_cap')
+        fcf               = item.get('fcf')
+        buffett_buy_price = item.get('buffett_buy_price')
+        upside_pct        = item.get('upside_pct')
+        if upside_pct is None:
+            continue
+        p_fcf = safe_round(mkt_cap / fcf, 1) if (mkt_cap and fcf and fcf > 0) else None
+        gap_from_buffett = safe_round(
+            ((price - buffett_buy_price) / buffett_buy_price) * 100, 1
+        ) if (price and buffett_buy_price and buffett_buy_price > 0) else None
+        preview.append({
+            'ticker':            item['ticker'],
+            'price':             price,
+            'change_pct':        item.get('change_pct'),
+            'p_fcf':             p_fcf,
+            'price_target':      item.get('price_target'),
+            'upside_pct':        upside_pct,
+            'gap_from_buffett':  gap_from_buffett,
+        })
+    preview.sort(key=lambda x: x['upside_pct'], reverse=True)
+    preview = preview[:15]
+
+    return render_template('home.html', top_gainers=top_gainers, top_losers=top_losers, preview=preview)
+
+
+@app.route('/watchlist')
+def watchlist_page():
+    watchlist = load_watchlist()
+
     stocks = []
     for item in watchlist:
         price             = item.get('price')
@@ -712,13 +759,13 @@ def add():
         existing = supabase.table('watchlist').select('ticker').eq('ticker', ticker).execute()
         if not existing.data:
             supabase.table('watchlist').insert({'ticker': ticker}).execute()
-    return redirect(url_for('index'))
+    return redirect(url_for('watchlist_page'))
 
 
 @app.route('/delete/<ticker>')
 def delete(ticker):
     supabase.table('watchlist').delete().eq('ticker', ticker).execute()
-    return redirect(url_for('index'))
+    return redirect(url_for('watchlist_page'))
 
 
 @app.route('/update/<ticker>', methods=['POST'])
@@ -801,7 +848,7 @@ def refresh_all():
         with ThreadPoolExecutor(max_workers=3) as ex:
             ex.map(refresh_fundamentals, items)
     threading.Thread(target=_run_all, args=(watchlist,), daemon=True).start()
-    return redirect(url_for('index'))
+    return redirect(url_for('watchlist_page'))
 
 
 @app.route('/refresh/<ticker>', methods=['POST'])
@@ -811,7 +858,7 @@ def refresh_stock(ticker):
     if item:
         refresh_daily(item)
         refresh_fundamentals(item)
-    return redirect(url_for('index'))
+    return redirect(url_for('watchlist_page'))
 
 
 @app.route('/stock/<ticker>')
@@ -832,7 +879,7 @@ def search():
     ticker = request.args.get('ticker', '').upper().strip()
     if ticker:
         return redirect(url_for('stock_detail', ticker=ticker))
-    return redirect(url_for('index'))
+    return redirect(url_for('watchlist_page'))
 
 
 @app.route('/settings/thresholds', methods=['GET'])

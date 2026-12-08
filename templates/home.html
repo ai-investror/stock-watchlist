@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Watchlist{% endblock %}
+
+{% block head %}
+<style>
+    .home-wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 40px 20px 60px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+        text-align: center;
+        margin-bottom: 48px;
+    }
+    .hero h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin: 0 0 8px 0;
+        color: var(--text-main);
+    }
+    .hero .mission {
+        font-size: 1rem;
+        color: var(--text-muted);
+        margin: 0 0 28px 0;
+    }
+    .search-bar {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+    }
+    .search-bar input {
+        padding: 10px 16px;
+        font-size: 1rem;
+        width: 240px;
+        border-radius: 8px;
+    }
+    .search-bar button {
+        padding: 10px 20px;
+        font-size: 1rem;
+    }
+
+    /* ── Movers section ── */
+    .movers-section { margin-bottom: 40px; }
+    .movers-title {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+        margin: 0 0 12px 0;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+    }
+    .movers-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+    }
+
+    /* ── Mover card ── */
+    .mover-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        text-decoration: none;
+        display: block;
+        transition: background 0.15s;
+    }
+    .mover-card:hover { background: var(--bg-hover); }
+    .mover-ticker {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 2px;
+    }
+    .mover-name {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mover-price {
+        font-size: 1.15rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 4px;
+    }
+    .mover-change {
+        font-size: 1rem;
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+    .mover-change.up   { color: var(--price-up); }
+    .mover-change.down { color: var(--price-down); }
+
+    .mover-meta {
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .mover-meta-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.78rem;
+    }
+    .mover-meta-label { color: var(--text-muted); }
+    .mover-meta-value { color: var(--text-main); font-weight: 500; }
+
+    /* ── Preview table ── */
+    .preview-section { margin-bottom: 40px; }
+    .preview-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+    }
+    .preview-title {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+        margin: 0;
+    }
+    .view-all-link {
+        font-size: 0.82rem;
+        color: var(--accent);
+        text-decoration: none;
+    }
+    .view-all-link:hover { text-decoration: underline; }
+    .preview-scroll { overflow-x: auto; }
+    .preview-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+        min-width: 620px;
+    }
+    .preview-table th {
+        text-align: right;
+        padding: 8px 12px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+    }
+    .preview-table th:first-child { text-align: left; }
+    .preview-table th:hover { color: var(--text-main); }
+    .preview-table th.sort-asc::after  { content: ' ▲'; color: var(--accent); }
+    .preview-table th.sort-desc::after { content: ' ▼'; color: var(--accent); }
+    .preview-table td {
+        text-align: right;
+        padding: 9px 12px;
+        border-top: 1px solid var(--border);
+        color: var(--text-main);
+        white-space: nowrap;
+    }
+    .preview-table td:first-child { text-align: left; }
+    .preview-table tr:hover td { background: var(--bg-hover); }
+    .preview-table a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .preview-table a:hover { text-decoration: underline; }
+    .up   { color: var(--price-up) !important; }
+    .down { color: var(--price-down) !important; }
+    .muted { color: var(--text-muted); }
+
+    /* ── Responsive ── */
+    @media (max-width: 800px) {
+        .movers-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 540px) {
+        .movers-grid { grid-template-columns: repeat(2, 1fr); }
+        .hero h1 { font-size: 1.5rem; }
+        .search-bar input { width: 180px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="home-wrap">
+
+    <!-- Hero -->
+    <div class="hero">
+        <h1>Stock Watchlist</h1>
+        <p class="mission">Quality businesses with a margin of safety</p>
+        <form action="/search" method="GET" class="search-bar">
+            <input type="text" name="ticker" placeholder="Search ticker…" autocomplete="off" autofocus>
+            <button type="submit">Analyze</button>
+        </form>
+    </div>
+
+    <!-- Top Gainers -->
+    {% if top_gainers %}
+    <div class="movers-section">
+        <div class="movers-title">Top Gainers Today</div>
+        <div class="movers-grid">
+            {% for s in top_gainers %}
+            <a href="/stock/{{ s.ticker }}" class="mover-card">
+                <div class="mover-ticker">{{ s.ticker }}</div>
+                <div class="mover-name">{{ s.name }}</div>
+                {% if s.price is not none %}
+                <div class="mover-price">${{ "%.2f"|format(s.price) }}</div>
+                {% else %}
+                <div class="mover-price" style="color:var(--text-muted)">—</div>
+                {% endif %}
+                <div class="mover-change up">▲ +{{ s.change_pct }}%</div>
+                <div class="mover-meta">
+                    <div class="mover-meta-row">
+                        <span class="mover-meta-label">Analyst target</span>
+                        <span class="mover-meta-value">{% if s.price_target is not none %}${{ "%.2f"|format(s.price_target) }}{% else %}—{% endif %}</span>
+                    </div>
+                    <div class="mover-meta-row">
+                        <span class="mover-meta-label">Buffett buy</span>
+                        <span class="mover-meta-value">{% if s.buffett_buy_price is not none %}${{ "%.2f"|format(s.buffett_buy_price) }}{% else %}—{% endif %}</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Top Losers -->
+    {% if top_losers %}
+    <div class="movers-section">
+        <div class="movers-title">Top Losers Today</div>
+        <div class="movers-grid">
+            {% for s in top_losers %}
+            <a href="/stock/{{ s.ticker }}" class="mover-card">
+                <div class="mover-ticker">{{ s.ticker }}</div>
+                <div class="mover-name">{{ s.name }}</div>
+                {% if s.price is not none %}
+                <div class="mover-price">${{ "%.2f"|format(s.price) }}</div>
+                {% else %}
+                <div class="mover-price" style="color:var(--text-muted)">—</div>
+                {% endif %}
+                <div class="mover-change down">▼ {{ s.change_pct }}%</div>
+                <div class="mover-meta">
+                    <div class="mover-meta-row">
+                        <span class="mover-meta-label">Analyst target</span>
+                        <span class="mover-meta-value">{% if s.price_target is not none %}${{ "%.2f"|format(s.price_target) }}{% else %}—{% endif %}</span>
+                    </div>
+                    <div class="mover-meta-row">
+                        <span class="mover-meta-label">Buffett buy</span>
+                        <span class="mover-meta-value">{% if s.buffett_buy_price is not none %}${{ "%.2f"|format(s.buffett_buy_price) }}{% else %}—{% endif %}</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Watchlist Preview -->
+    {% if preview %}
+    <div class="preview-section">
+        <div class="preview-header">
+            <div class="preview-title">Biggest Discount to Analyst Target</div>
+            <a href="/watchlist" class="view-all-link">View full watchlist →</a>
+        </div>
+        <div class="preview-scroll">
+            <table class="preview-table" id="preview-table">
+                <thead>
+                    <tr>
+                        <th data-col="0">Ticker</th>
+                        <th data-col="1">Price</th>
+                        <th data-col="2">Change %</th>
+                        <th data-col="3">P/FCF</th>
+                        <th data-col="4">Analyst Target</th>
+                        <th data-col="5" class="sort-desc">Gap to Target</th>
+                        <th data-col="6">Gap to Buffett</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in preview %}
+                    <tr>
+                        <td><a href="/stock/{{ s.ticker }}">{{ s.ticker }}</a></td>
+                        <td>{% if s.price is not none %}${{ "%.2f"|format(s.price) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                        <td>
+                            {% if s.change_pct is not none %}
+                                <span class="{{ 'up' if s.change_pct >= 0 else 'down' }}">{{ '+' if s.change_pct > 0 else '' }}{{ s.change_pct }}%</span>
+                            {% else %}<span class="muted">—</span>{% endif %}
+                        </td>
+                        <td>{% if s.p_fcf is not none %}{{ s.p_fcf }}x{% else %}<span class="muted">—</span>{% endif %}</td>
+                        <td>{% if s.price_target is not none %}${{ "%.2f"|format(s.price_target) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                        <td>
+                            {% if s.upside_pct is not none %}
+                                <span class="{{ 'up' if s.upside_pct >= 0 else 'down' }}">{{ '+' if s.upside_pct > 0 else '' }}{{ s.upside_pct }}%</span>
+                            {% else %}<span class="muted">—</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if s.gap_from_buffett is not none %}
+                                <span class="{{ 'up' if s.gap_from_buffett <= 0 else 'down' }}">{{ '+' if s.gap_from_buffett > 0 else '' }}{{ s.gap_from_buffett }}%</span>
+                            {% else %}<span class="muted">—</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+(function () {
+    const table = document.getElementById('preview-table');
+    if (!table) return;
+    let sortCol = 5, sortAsc = false;
+
+    function cellVal(row, col) {
+        const text = row.cells[col].textContent.trim();
+        if (text === '—' || text === '') return null;
+        const n = parseFloat(text.replace(/[$%x,+]/g, ''));
+        return isNaN(n) ? text.toLowerCase() : n;
+    }
+
+    function sortTable(col, asc) {
+        const tbody = table.tBodies[0];
+        const rows = Array.from(tbody.rows);
+        rows.sort((a, b) => {
+            const av = cellVal(a, col), bv = cellVal(b, col);
+            if (av === null && bv === null) return 0;
+            if (av === null) return 1;
+            if (bv === null) return -1;
+            if (av < bv) return asc ? -1 : 1;
+            if (av > bv) return asc ? 1 : -1;
+            return 0;
+        });
+        rows.forEach(r => tbody.appendChild(r));
+        table.querySelectorAll('th').forEach((th, i) => {
+            th.classList.remove('sort-asc', 'sort-desc');
+            if (i === col) th.classList.add(asc ? 'sort-asc' : 'sort-desc');
+        });
+    }
+
+    table.querySelectorAll('th').forEach((th, i) => {
+        th.addEventListener('click', () => {
+            if (sortCol === i) { sortAsc = !sortAsc; } else { sortCol = i; sortAsc = false; }
+            sortTable(sortCol, sortAsc);
+        });
+    });
+})();
+</script>
+{% endblock %}
