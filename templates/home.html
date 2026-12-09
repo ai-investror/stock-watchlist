@@ -302,7 +302,7 @@
                         </td>
                         <td>
                             {% if s.gap_from_buffett is not none %}
-                                <span class="{{ 'up' if s.gap_from_buffett <= 0 else 'down' }}">{{ '+' if s.gap_from_buffett > 0 else '' }}{{ s.gap_from_buffett }}%</span>
+                                <span class="{{ 'up' if s.gap_from_buffett >= 0 else 'down' }}">{{ '+' if s.gap_from_buffett > 0 else '' }}{{ s.gap_from_buffett }}%</span>
                             {% else %}<span class="muted">—</span>{% endif %}
                         </td>
                     </tr>

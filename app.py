@@ -682,8 +682,8 @@ def index():
             continue
         p_fcf = safe_round(mkt_cap / fcf, 1) if (mkt_cap and fcf and fcf > 0) else None
         gap_from_buffett = safe_round(
-            ((price - buffett_buy_price) / buffett_buy_price) * 100, 1
-        ) if (price and buffett_buy_price and buffett_buy_price > 0) else None
+            ((buffett_buy_price - price) / price) * 100, 1
+        ) if (price and price > 0 and buffett_buy_price and buffett_buy_price > 0) else None
         preview.append({
             'ticker':            item['ticker'],
             'price':             price,
@@ -712,8 +712,8 @@ def watchlist_page():
 
         p_fcf = safe_round(mkt_cap / fcf, 1) if (mkt_cap and fcf and fcf > 0) else None
         gap_from_buffett = safe_round(
-            ((price - buffett_buy_price) / buffett_buy_price) * 100, 1
-        ) if (price and buffett_buy_price and buffett_buy_price > 0) else None
+            ((buffett_buy_price - price) / price) * 100, 1
+        ) if (price and price > 0 and buffett_buy_price and buffett_buy_price > 0) else None
         as_bear_case = item.get('as_bear_case')
         gap_from_as = safe_round(
             ((price - as_bear_case) / as_bear_case) * 100, 1
