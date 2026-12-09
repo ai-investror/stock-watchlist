@@ -24,7 +24,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Chance of 10x
 
 **Calculated automatically**
-- Gap from Buffett Buy Price (how far current price is above/below your target)
+- Gap from Buffett Buy Price — `(buffett_buy_price - price) / price`: positive = stock is below buy price (green), negative = above (red)
 - Gap from AS Bear Case
 - P/FCF (Market Cap ÷ FCF)
 
