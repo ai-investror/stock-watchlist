@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Stock Watchlist{% endblock %}</title>
+    <title>{% block title %}Stock Analyzer{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='StockAnalyzerTheme.css') }}">
     <style>
         * { box-sizing: border-box; }
@@ -84,7 +84,7 @@
 <body>
     <nav>
         <div style="display:flex; align-items:center; gap:4px;">
-            <a href="/" class="nav-brand">Stock Watchlist</a>
+            <a href="/" class="nav-brand">Stock Analyzer</a>
             <a href="/watchlist" class="nav-link">Watchlist</a>
             <a href="/analyze" class="nav-link">Analyze</a>
         </div>

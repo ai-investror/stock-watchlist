@@ -1,4 +1,4 @@
-# Stock Watchlist
+# Stock Analyzer
 
 A personal web app for tracking stocks I'm interested in from a value investing perspective.
 
