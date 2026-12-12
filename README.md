@@ -25,7 +25,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 
 **Calculated automatically**
 - Gap from Buffett Buy Price — `(buffett_buy_price - price) / price`: positive = stock is below buy price (green), negative = above (red)
-- Gap from AS Bear Case
+- Gap from AS Bear Case — `(as_bear_case - price) / price`: positive = stock is below bear case (green), negative = above (red)
 - P/FCF (Market Cap ÷ FCF)
 
 **Home page** (`/`)
@@ -52,14 +52,17 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - **Growth:** Revenue Growth, Net Income Growth, FCF Growth (all 3yr CAGR)
 - **Risk & shareholder treatment:** LT Debt / 5yr avg FCF, Shares Outstanding CAGR (3yr)
 - **Valuation:** FCF Yield, P/E, PEG, Dividend Yield, Dividend Growth CAGR, Buffett Buy Price, AS Bear Case
+- **DCF intrinsic value:** Bear, Base, and Bull case tiles — each shows intrinsic value per share, % upside vs current price, and the assumptions used (g / d / tg)
 - **Wall Street view:** Analyst Rating, 12M Price Target (with % upside), 5Y Return with CAGR
 - Search any ticker directly (not just your watchlist)
 - Metrics highlighted green/red based on configurable thresholds
+- All dollar values formatted with comma separators
 
 **Navigation menu**
 - Watchlist: go directly to the full watchlist table
 - Analyze: search any ticker directly from the nav bar without going through the watchlist
-- Settings → Financial Thresholds: set your own green/red thresholds for all 12 metrics on the detail page
+- Settings → Financial Thresholds: set your own green/red thresholds for all 13 metrics on the detail page (includes Analyst Target Upside)
+- Settings → DCF Settings: configure discount rate, Stage 1 length, Stage 1 growth rate, and terminal growth rate for each of the 3 DCF scenarios
 - Settings → Upload CSV: bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case from a CSV file
 
 **Theme**
