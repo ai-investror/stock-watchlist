@@ -31,7 +31,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 **Home page** (`/`)
 - Mission statement and ticker search box
 - Top 5 gainers and top 5 losers for the day — cards showing price, change %, analyst target, Buffett buy price
-- Watchlist preview: top 15 stocks by biggest discount to analyst price target — 8 columns (Ticker, Price, Change %, P/FCF, Analyst Target, Gap to Target, Gap to Buffett, Gap to AS Bear Case)
+- Watchlist preview: top 15 stocks by biggest discount to analyst price target — 9 columns (Ticker, Price, Change %, P/FCF, Analyst Target, Gap to Target, Gap to Buffett, Gap to AS Bear Case, Score)
 - Preview table sortable by any column
 - All data served from Supabase cache — loads instantly
 
@@ -39,21 +39,23 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Default sort: alphabetical by ticker
 - Sort by any column — click header to sort ascending, click again for descending
 - Ticker column and header row stay frozen when scrolling
-- Refresh All button — re-scrapes all tickers, prioritising the stalest data first
-  - Prices and fundamentals refresh in the background — page loads instantly from cache
+- Refresh All button — re-scrapes all tickers, prioritising the stalest fundamentals first
+  - Each ticker runs daily + fundamentals together so rows become fully complete as they finish
+  - Scores and all new columns update automatically with each refresh
   - Fundamentals refresh automatically if older than 30 days
-  - Internal requests parallelised (4 workers per stock) for speed on Render's free tier
 - Per-ticker refresh button (↻)
 - Add and remove tickers
 - Click any ticker to open a stock detail page
+- Columns include: Price, Change %, 6M/1Y Return, Mkt Cap, Revenue, Earnings, Net Margin, FCF, Cash Conv., P/FCF, P/E, ROIC, Rev Growth, Earn Growth, EPS Growth, Price Target, Upside %, Analyst Rating, Buffett Buy Price, Gap from Buffett, AS Bear Case, Gap from AS Bear, Chance of 10x, FCF Yield, FCF Growth (3yr), LT Debt/FCF, Shares CAGR (3yr), Div Yield, Div Growth, 5Y Return, Score
 
 **Stock detail page** (click any ticker or use Analyze Stock)
 - **Business quality:** ROIC
 - **Growth:** Revenue Growth, Net Income Growth, FCF Growth (all 3yr CAGR)
 - **Risk & shareholder treatment:** LT Debt / 5yr avg FCF, Shares Outstanding CAGR (3yr)
-- **Valuation:** FCF Yield, P/E, PEG, Dividend Yield, Dividend Growth CAGR, Buffett Buy Price, AS Bear Case
+- **Valuation:** FCF Yield, P/E, PEG (computed dynamically from P/E ÷ EPS growth), Dividend Yield, Dividend Growth CAGR, Buffett Buy Price, AS Bear Case
 - **DCF intrinsic value:** Bear, Base, and Bull case tiles — each shows intrinsic value per share, % upside vs current price, and the assumptions used (g / d / tg)
 - **Wall Street view:** Analyst Rating, 12M Price Target (with % upside), 5Y Return with CAGR
+- **Investment Score** (x/19) shown in the header — passes/fails each metric against your thresholds
 - Search any ticker directly (not just your watchlist)
 - Metrics highlighted green/red based on configurable thresholds
 - All dollar values formatted with comma separators
