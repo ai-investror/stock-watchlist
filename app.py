@@ -881,8 +881,8 @@ def index():
         for item in watchlist if item.get('change_pct') is not None
     ]
     movers.sort(key=lambda x: x['change_pct'], reverse=True)
-    top_gainers = movers[:5]
-    top_losers  = movers[-5:][::-1]
+    top_gainers = movers[:6]
+    top_losers  = movers[-6:][::-1]
 
     preview = []
     for item in watchlist:
