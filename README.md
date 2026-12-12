@@ -84,28 +84,18 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 
 ## Branches & deployment
 
-Two parallel versions run simultaneously so changes can be tested safely before going live:
+| Branch | Render service | Status |
+|--------|---------------|--------|
+| `main` | [stock-watchlist-ir68.onrender.com](https://stock-watchlist-ir68.onrender.com) | Active — Render auto-deploys on push |
 
-| Branch | Render service | Data source | Status |
-|--------|---------------|-------------|--------|
-| `stock-analysis-scraper` | [stock-watchlist-ir68.onrender.com](https://stock-watchlist-ir68.onrender.com) | stockanalysis.com scraper | Active |
-| `main` | [intelligentinvestor-zb18.onrender.com](https://intelligentinvestor-zb18.onrender.com) | yfinance | Not active — Render service deleted/suspended |
-
-**Switching versions locally:**
-```
-git checkout main          # yfinance version
-git checkout stock-analysis-scraper # scraper version
-python3 app.py
-```
-
-**To switch back to yfinance:** redeploy the `main` branch to a new Render service.
+`main` is the single active branch. The old `stock-analysis-scraper` branch still exists on GitHub and is identical to `main`.
 
 ## Tech stack
 
 - **Backend:** Python + Flask
-- **Data:** stockanalysis.com (`stock-analysis-scraper`) / yfinance (`main`)
+- **Data:** stockanalysis.com (HTML scraping + internal JSON API)
 - **Database:** Supabase (Postgres) — caches scraped data, stores manual inputs
 - **Frontend:** Jinja2 templates + vanilla JS
-- **Hosting:** Render (auto-deploys from GitHub)
+- **Hosting:** Render (auto-deploys from `main` on GitHub)
 
 *Built as a learning project using Python, Flask, and Supabase.*
