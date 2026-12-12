@@ -30,7 +30,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 
 **Home page** (`/`)
 - Mission statement and ticker search box
-- Top 5 gainers and top 5 losers for the day — cards showing price, change %, analyst target, Buffett buy price
+- Top 6 gainers and top 6 losers for the day — cards showing price, change %, analyst target, Buffett buy price (6 columns on desktop, 2×3 on tablet, 3×2 on mobile)
 - Watchlist preview: top 15 stocks by biggest discount to analyst price target — 9 columns (Ticker, Price, Change %, P/FCF, Analyst Target, Gap to Target, Gap to Buffett, Gap to AS Bear Case, Score)
 - Preview table sortable by any column
 - All data served from Supabase cache — loads instantly
