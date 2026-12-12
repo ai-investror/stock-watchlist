@@ -17,9 +17,27 @@
     .search-form { display: flex; gap: 8px; }
     .search-form input { padding: 8px 12px; font-size: 1rem; width: 160px; }
     .stock-header { margin-bottom: 36px; }
-    .stock-header h1 { font-size: 2rem; margin: 0 0 4px 0; }
-    .stock-header .company-name { font-size: 1rem; color: var(--text-muted); }
-    .stock-header .price { font-size: 1.5rem; font-weight: 600; margin-top: 6px; display: block; }
+    .stock-header { display: flex; justify-content: space-between; align-items: flex-start; }
+    .stock-header-left h1 { font-size: 2rem; margin: 0 0 4px 0; }
+    .stock-header-left .company-name { font-size: 1rem; color: var(--text-muted); }
+    .stock-header-left .price { font-size: 1.5rem; font-weight: 600; margin-top: 6px; display: block; }
+    .investment-score {
+        text-align: right;
+        flex-shrink: 0;
+    }
+    .investment-score .score-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+    }
+    .investment-score .score-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--text-main);
+        line-height: 1;
+    }
 
     .section { margin-bottom: 28px; }
     .section-title {
@@ -80,13 +98,19 @@
     </div>
 
     <div class="stock-header">
-        <h1>{{ stock.ticker }}</h1>
-        {% if stock.name != stock.ticker %}
-        <span class="company-name">{{ stock.name }}</span>
-        {% endif %}
-        {% if stock.price %}
-        <span class="price">{{ stock.price|money }}</span>
-        {% endif %}
+        <div class="stock-header-left">
+            <h1>{{ stock.ticker }}</h1>
+            {% if stock.name != stock.ticker %}
+            <span class="company-name">{{ stock.name }}</span>
+            {% endif %}
+            {% if stock.price %}
+            <span class="price">{{ stock.price|money }}</span>
+            {% endif %}
+        </div>
+        <div class="investment-score">
+            <div class="score-label">Investment Score</div>
+            <div class="score-value">{{ score_passed }}/{{ score_total }}</div>
+        </div>
     </div>
 
     <!-- 1. Business Quality -->
@@ -205,7 +229,8 @@
             <div class="metric-card card">
                 <div class="metric-label">Buffett Buy Price</div>
                 {% if manual.buffett_buy_price %}
-                    <div class="metric-value">{{ manual.buffett_buy_price|money }}</div>
+                    {% set bbp_color = 'up' if stock.price and stock.price < manual.buffett_buy_price else 'down' %}
+                    <div class="metric-value {{ bbp_color }}">{{ manual.buffett_buy_price|money }}</div>
                     {% if manual.buffett_buy_price_date %}
                     <div class="metric-sub">as of {{ manual.buffett_buy_price_date }}</div>
                     {% endif %}
@@ -216,7 +241,8 @@
             <div class="metric-card card">
                 <div class="metric-label">AS Bear Case</div>
                 {% if manual.as_bear_case %}
-                    <div class="metric-value">{{ manual.as_bear_case|money }}</div>
+                    {% set abc_color = 'up' if stock.price and stock.price < manual.as_bear_case else 'down' %}
+                    <div class="metric-value {{ abc_color }}">{{ manual.as_bear_case|money }}</div>
                 {% else %}
                     <div class="metric-value empty">—</div>
                 {% endif %}

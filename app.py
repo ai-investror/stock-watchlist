@@ -218,7 +218,7 @@ def load_watchlist():
 # ── Daily refresh ─────────────────────────────────────────────────────────────
 # Fetches: price, change%, mkt cap, PE, analyst rating, price target, 6M/1Y returns
 
-def refresh_daily(item):
+def refresh_daily(item, thresholds=None, dcf_settings=None):
     ticker = item['ticker']
     try:
         soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/')
@@ -248,9 +248,7 @@ def refresh_daily(item):
             for sib in price_tag.parent.find_all(['span', 'div']):
                 m = re.search(r'\(([+-]?[\d.]+)%\)', sib.get_text(strip=True))
                 if m:
-                    raw = m.group(1)
-                    # if no sign in the text, determine sign from the number itself
-                    change_pct = safe_round(float(raw), 2)
+                    change_pct = safe_round(float(m.group(1)), 2)
                     break
 
         # Overview stats — parse_kv reads every row including Market Cap (first row)
@@ -268,31 +266,86 @@ def refresh_daily(item):
             price_target = safe_round(float(m.group(1).replace(',', '')), 2)
             upside_pct   = safe_round(float(m.group(2)), 1)
 
-        # 6M / 1Y returns via StockAnalysis internal history API
-        # range=5Y gives 60 monthly closes; index 6 = 6M ago, index 12 = 1Y ago
-        return_6m = return_1y = None
+        # Dividend yield from overview
+        div_yield = None
+        div_str = kv.get('Dividend') or ''
+        m2 = re.search(r'\(([\d.]+)%\)', div_str)
+        if m2:
+            div_yield = safe_round(float(m2.group(1)), 2)
+        elif div_str:
+            div_yield = safe_round(parse_pct(div_str), 2)
+
+        # History: 6M, 1Y, and 5Y returns (all from same 5Y monthly API call)
+        return_6m = return_1y = return_5y = return_5y_cagr = None
         hist = sa_api(f'{SA_API}/{ticker}/history?range=5Y&period=Monthly')
-        if hist and len(hist) >= 13:
-            c0, c6, c12 = hist[0].get('c'), hist[6].get('c'), hist[12].get('c')
-            if c0 and c6:
-                return_6m = safe_round((c0 - c6) / c6 * 100, 1)
-            if c0 and c12:
-                return_1y = safe_round((c0 - c12) / c12 * 100, 1)
+        if hist and len(hist) >= 2:
+            c0, c_old = hist[0].get('c'), hist[-1].get('c')
+            if c0 and c_old and c_old > 0:
+                return_5y = safe_round((c0 - c_old) / c_old * 100, 1)
+                n_years = len(hist) / 12
+                return_5y_cagr = safe_round(((c0 / c_old) ** (1 / n_years) - 1) * 100, 1)
+            if len(hist) >= 13:
+                c6, c12 = hist[6].get('c'), hist[12].get('c')
+                if c0 and c6:
+                    return_6m = safe_round((c0 - c6) / c6 * 100, 1)
+                if c0 and c12:
+                    return_1y = safe_round((c0 - c12) / c12 * 100, 1)
+
+        # FCF yield — recomputed with fresh mkt_cap + cached FCF
+        fcf_val = item.get('fcf')
+        fcf_yield = safe_round((fcf_val / mkt_cap) * 100, 1) if (fcf_val and mkt_cap and mkt_cap > 0) else None
+
+        # PEG — computed dynamically from daily PE + cached EPS growth
+        eps_g = item.get('eps_growth_1yr')
+        peg = safe_round(pe / eps_g, 2) if (pe and eps_g and eps_g > 0) else None
+
+        # Investment score from combined current state
+        combined = dict(item)
+        combined.update({
+            'price': price, 'pe': pe, 'mkt_cap': mkt_cap,
+            'analyst_rating': analyst_rating, 'upside_pct': upside_pct,
+            'div_yield': div_yield, 'return_5y': return_5y,
+            'fcf_yield': fcf_yield, 'peg': peg,
+        })
+        if thresholds is None:
+            thresholds = load_thresholds()
+        if dcf_settings is None:
+            dcf_settings = load_dcf_settings()
+        colors = compute_metric_colors(combined, thresholds)
+        manual = {
+            'buffett_buy_price': combined.get('buffett_buy_price'),
+            'as_bear_case':      combined.get('as_bear_case'),
+        }
+        dcfs = {
+            case: calc_dcf(
+                fcf_val, mkt_cap, price,
+                dcf_settings[case]['discount'], dcf_settings[case]['stage1_years'],
+                dcf_settings[case]['stage1_growth'], dcf_settings[case]['terminal_growth'],
+            )
+            for case in DCF_CASES
+        }
+        score_passed, score_total = compute_investment_score(colors, combined, manual, dcfs)
 
         supabase.table('watchlist').update({
-            'company_name':   company_name,
-            'price':          price,
-            'change_pct':     change_pct,
-            'mkt_cap':        mkt_cap,
-            'pe':             pe,
-            'price_target':   price_target,
-            'upside_pct':     upside_pct,
-            'analyst_rating': analyst_rating,
-            'return_6m':      return_6m,
-            'return_1y':      return_1y,
+            'company_name':    company_name,
+            'price':           price,
+            'change_pct':      change_pct,
+            'mkt_cap':         mkt_cap,
+            'pe':              pe,
+            'price_target':    price_target,
+            'upside_pct':      upside_pct,
+            'analyst_rating':  analyst_rating,
+            'div_yield':       div_yield,
+            'return_6m':       return_6m,
+            'return_1y':       return_1y,
+            'return_5y':       return_5y,
+            'return_5y_cagr':  return_5y_cagr,
+            'fcf_yield':       fcf_yield,
+            'score_passed':    score_passed,
+            'score_total':     score_total,
             'daily_updated_at': datetime.now(timezone.utc).isoformat(),
         }).eq('ticker', ticker).execute()
-        print(f"Daily OK: {ticker}")
+        print(f"Daily OK: {ticker} score={score_passed}/{score_total}")
     except Exception as e:
         print(f"Daily error {ticker}: {e}")
 
@@ -307,6 +360,8 @@ def refresh_fundamentals(item):
             'revenue': None, 'net_income': None, 'net_margin': None,
             'fcf': None, 'cash_conversion': None, 'roic': None,
             'rev_growth_3yr': None, 'earn_growth_3yr': None, 'eps_growth_1yr': None,
+            'fcf_growth_3yr': None, 'shares_cagr_3yr': None, 'lt_liab_to_fcf': None,
+            'div_growth_10yr': None, 'div_growth_years': None, 'fcf_yield': None,
         }
 
         def fetch_income():
@@ -341,6 +396,14 @@ def refresh_fundamentals(item):
             tax_row = tbl_row(tables, 'Cash Income Tax Paid')
             if fcf_row:
                 data['fcf'] = safe_round(m_to_b(fcf_row[0]), 3)
+                if len(fcf_row) >= 5:
+                    f_new, f_old = m_float(fcf_row[1]), m_float(fcf_row[4])
+                    if f_new and f_old and f_old > 0 and f_new > 0:
+                        data['fcf_growth_3yr'] = safe_round(((f_new / f_old) ** (1/3) - 1) * 100, 1)
+                fcf_vals = [m_float(fcf_row[i]) for i in range(1, min(6, len(fcf_row)))]
+                valid_fcf = [v for v in fcf_vals if v is not None]
+                if valid_fcf:
+                    data['_fcf_5yr_avg_m'] = sum(valid_fcf) / len(valid_fcf)
             if tax_row:
                 for v in tax_row:
                     f = m_float(v)
@@ -356,6 +419,20 @@ def refresh_fundamentals(item):
             data['_debt_m']   = m_float(tbl_val(tables, 'Total Debt'))
             data['_equity_m'] = m_float(tbl_val(tables, "Shareholders' Equity"))
             data['_cash_m']   = m_float(tbl_val(tables, 'Cash & Equivalents'))
+            lt_liab = m_float(tbl_val(tables, 'Long-Term Debt'))
+            if lt_liab is not None:
+                data['_lt_liab_m'] = lt_liab
+            shares_row = None
+            for label in ('Total Common Shares Outstanding', 'Filing Date Shares Outstanding',
+                          'Shares Outstanding', 'Common Shares Outstanding'):
+                shares_row = tbl_row(tables, label)
+                if shares_row:
+                    break
+            if shares_row and len(shares_row) >= 4:
+                s_new = m_float(shares_row[0])
+                s_old = m_float(shares_row[3])
+                if s_new and s_old and s_old > 0:
+                    data['shares_cagr_3yr'] = safe_round(((s_new / s_old) ** (1/3) - 1) * 100, 1)
 
         def fetch_forecast():
             soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/forecast/')
@@ -369,8 +446,35 @@ def refresh_fundamentals(item):
                         data['eps_growth_1yr'] = safe_round(parse_pct(avg[0]), 1)
                     break
 
-        with ThreadPoolExecutor(max_workers=4) as ex:
-            for f in [fetch_income, fetch_cashflow, fetch_balance, fetch_forecast]:
+        def fetch_dividends():
+            soup = sa_fetch(f'{SA_BASE}/{ticker.lower()}/dividend/')
+            if not soup:
+                return
+            tables = parse_tables(soup)
+            for header, tbl_data in tables:
+                if not header or 'CashAmount' not in header:
+                    continue
+                cash_idx = header.index('CashAmount') - 1
+                annual = {}
+                for date_str, vals in tbl_data.items():
+                    yr_m = re.search(r'\b(20\d{2})\b', date_str)
+                    if yr_m and len(vals) > cash_idx:
+                        yr = int(yr_m.group(1))
+                        amt = parse_float(str(vals[cash_idx]).replace('$', ''))
+                        if amt:
+                            annual[yr] = annual.get(yr, 0) + amt
+                if len(annual) < 2:
+                    break
+                years = sorted(annual.keys(), reverse=True)
+                recent_yr, old_yr = years[0], years[-1]
+                n = recent_yr - old_yr
+                if annual[recent_yr] and annual[old_yr] and annual[old_yr] > 0 and n > 0:
+                    data['div_growth_10yr'] = safe_round(((annual[recent_yr] / annual[old_yr]) ** (1/n) - 1) * 100, 1)
+                    data['div_growth_years'] = n
+                break
+
+        with ThreadPoolExecutor(max_workers=5) as ex:
+            for f in [fetch_income, fetch_cashflow, fetch_balance, fetch_forecast, fetch_dividends]:
                 ex.submit(f)
 
         # Net margin
@@ -394,6 +498,17 @@ def refresh_fundamentals(item):
             ic       = debt + equity - cash
             if ic != 0:
                 data['roic'] = safe_round((nopat / ic) * 100, 1)
+
+        # LT Debt / 5yr avg FCF
+        lt_liab = data.pop('_lt_liab_m', None)
+        fcf_avg = data.pop('_fcf_5yr_avg_m', None)
+        if lt_liab is not None and fcf_avg and fcf_avg > 0:
+            data['lt_liab_to_fcf'] = safe_round(lt_liab / fcf_avg, 1)
+
+        # FCF yield — computed with cached mkt_cap (fresh value arrives on next daily refresh)
+        mkt_cap_val = item.get('mkt_cap')
+        if data.get('fcf') and mkt_cap_val and mkt_cap_val > 0:
+            data['fcf_yield'] = safe_round((data['fcf'] / mkt_cap_val) * 100, 1)
 
         data['fundamentals_updated_at'] = datetime.now(timezone.utc).isoformat()
         supabase.table('watchlist').update(data).eq('ticker', ticker).execute()
@@ -489,6 +604,38 @@ def compute_metric_colors(stock, thresholds):
         'return_cagr': mc(stock.get('return_5y_cagr'),  t.get('return_5y', 0)),
         'upside_pct':  mc(stock.get('upside_pct'),      t.get('upside_pct', 10)),
     }
+
+
+def compute_investment_score(colors, stock, manual, dcfs):
+    passed = 0
+    total = 0
+    price = stock.get('price')
+
+    def check(result):
+        nonlocal passed, total
+        total += 1
+        if result:
+            passed += 1
+
+    for key in ['roic', 'rev_growth', 'earn_growth', 'fcf_growth', 'lt_liab_fcf',
+                'shares_cagr', 'fcf_yield', 'pe', 'peg', 'div_yield', 'div_growth',
+                'upside_pct', 'return_5y']:
+        check(colors.get(key) == 'up')
+
+    bbp = manual.get('buffett_buy_price')
+    check(bool(price and bbp and price < bbp))
+
+    abc = manual.get('as_bear_case')
+    check(bool(price and abc and price < abc))
+
+    for case in ['bear', 'base', 'bull']:
+        dcf_val = dcfs.get(case)
+        check(bool(price and dcf_val and dcf_val > price))
+
+    rating = stock.get('analyst_rating') or ''
+    check('buy' in rating.lower())
+
+    return passed, total
 
 
 # ── Detail page scraper ───────────────────────────────────────────────────────
@@ -706,10 +853,14 @@ def index():
 
     stale_daily = [x for x in watchlist if is_stale_daily(x)]
     if stale_daily:
-        def _run_daily(items):
+        t = load_thresholds()
+        d = load_dcf_settings()
+        def _run_daily(items, thresholds, dcf_settings):
+            def _do(item):
+                refresh_daily(item, thresholds, dcf_settings)
             with ThreadPoolExecutor(max_workers=3) as ex:
-                ex.map(refresh_daily, items)
-        threading.Thread(target=_run_daily, args=(stale_daily,), daemon=True).start()
+                ex.map(_do, items)
+        threading.Thread(target=_run_daily, args=(stale_daily, t, d), daemon=True).start()
 
     stale_fund = [x for x in watchlist if is_stale_fundamentals(x)][:10]
     if stale_fund:
@@ -759,6 +910,8 @@ def index():
             'upside_pct':        upside_pct,
             'gap_from_buffett':  gap_from_buffett,
             'gap_from_as':       gap_from_as,
+            'score_passed':      item.get('score_passed'),
+            'score_total':       item.get('score_total'),
         })
     preview.sort(key=lambda x: x['upside_pct'], reverse=True)
     preview = preview[:15]
@@ -814,6 +967,17 @@ def watchlist_page():
             'as_bear_case':     as_bear_case,
             'gap_from_as':      gap_from_as,
             'chance_of_10x':    item.get('chance_of_10x'),
+            'fcf_growth_3yr':   item.get('fcf_growth_3yr'),
+            'shares_cagr_3yr':  item.get('shares_cagr_3yr'),
+            'lt_liab_to_fcf':   item.get('lt_liab_to_fcf'),
+            'fcf_yield':        item.get('fcf_yield'),
+            'div_yield':        item.get('div_yield'),
+            'div_growth_10yr':  item.get('div_growth_10yr'),
+            'div_growth_years': item.get('div_growth_years'),
+            'return_5y':        item.get('return_5y'),
+            'return_5y_cagr':   item.get('return_5y_cagr'),
+            'score_passed':     item.get('score_passed'),
+            'score_total':      item.get('score_total'),
         })
 
     stocks.sort(key=lambda x: x['ticker'])
@@ -910,12 +1074,17 @@ def upload():
 def refresh_all():
     watchlist = load_watchlist()
     watchlist.sort(key=lambda x: x.get('fundamentals_updated_at') or '')
-    def _run_all(items):
+    t = load_thresholds()
+    d = load_dcf_settings()
+    def _run_all(items, thresholds, dcf_settings):
+        print(f"Refresh All started: {len(items)} tickers")
+        def refresh_full(item):
+            refresh_daily(item, thresholds, dcf_settings)
+            refresh_fundamentals(item)
         with ThreadPoolExecutor(max_workers=3) as ex:
-            ex.map(refresh_daily, items)
-        with ThreadPoolExecutor(max_workers=3) as ex:
-            ex.map(refresh_fundamentals, items)
-    threading.Thread(target=_run_all, args=(watchlist,), daemon=True).start()
+            ex.map(refresh_full, items)
+        print("Refresh All complete.")
+    threading.Thread(target=_run_all, args=(watchlist, t, d), daemon=True).start()
     return redirect(url_for('watchlist_page'))
 
 
@@ -947,7 +1116,10 @@ def stock_detail(ticker):
         )
         for case in DCF_CASES
     }
-    return render_template('stock_detail.html', stock=data, colors=colors, manual=manual, dcfs=dcfs, dcf_settings=dcf_settings)
+    score_passed, score_total = compute_investment_score(colors, data, manual, dcfs)
+    return render_template('stock_detail.html', stock=data, colors=colors, manual=manual,
+                           dcfs=dcfs, dcf_settings=dcf_settings,
+                           score_passed=score_passed, score_total=score_total)
 
 
 @app.route('/analyze')

@@ -79,8 +79,8 @@
         <input type="text" name="ticker" placeholder="e.g. AAPL" autocomplete="off" autofocus>
         <button type="submit">Add</button>
     </form>
-    <form action="/refresh-all" method="POST" style="display:inline-flex;">
-        <button type="submit" style="background:var(--bg-hover); color:var(--text-muted);" onclick="this.textContent='Running in background…'; this.disabled=true;">↻ Refresh All</button>
+    <form action="/refresh-all" method="POST" style="display:inline-flex;" onsubmit="this.querySelector('button').textContent='Running in background…';">
+        <button type="submit" style="background:var(--bg-hover); color:var(--text-muted);">↻ Refresh All</button>
     </form>
 
     {% if stocks %}
@@ -114,6 +114,14 @@
                 <th>AS Bear Case</th>
                 <th>Gap from AS Bear Case</th>
                 <th>Chance of 10x</th>
+                <th>FCF Yield</th>
+                <th>FCF Growth (3yr)</th>
+                <th>LT Debt / FCF</th>
+                <th>Shares CAGR (3yr)</th>
+                <th>Div Yield</th>
+                <th>Div Growth</th>
+                <th>5Y Return</th>
+                <th>Score</th>
                 <th></th>
             </tr>
         </thead>
@@ -332,6 +340,48 @@
                             <span style="color:var(--text-muted)">click to set</span>
                         {% endif %}
                     </span>
+                </td>
+                <td>
+                    {% if stock.fcf_yield is not none %}
+                        <span class="{{ 'up' if stock.fcf_yield >= 4 else '' }}">{{ stock.fcf_yield }}%</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if stock.fcf_growth_3yr is not none %}
+                        <span class="{{ 'up' if stock.fcf_growth_3yr >= 0 else 'down' }}">{{ '+' if stock.fcf_growth_3yr > 0 else '' }}{{ stock.fcf_growth_3yr }}%</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if stock.lt_liab_to_fcf is not none %}
+                        {{ stock.lt_liab_to_fcf }}x
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if stock.shares_cagr_3yr is not none %}
+                        <span class="{{ 'down' if stock.shares_cagr_3yr > 0 else 'up' }}">{{ '+' if stock.shares_cagr_3yr > 0 else '' }}{{ stock.shares_cagr_3yr }}%</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if stock.div_yield is not none %}
+                        {{ stock.div_yield }}%
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if stock.div_growth_10yr is not none %}
+                        <span class="{{ 'up' if stock.div_growth_10yr >= 0 else 'down' }}">{{ '+' if stock.div_growth_10yr > 0 else '' }}{{ stock.div_growth_10yr }}%{% if stock.div_growth_years %} ({{ stock.div_growth_years }}yr){% endif %}</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if stock.return_5y is not none %}
+                        <span class="{{ 'up' if stock.return_5y >= 0 else 'down' }}">{{ '+' if stock.return_5y > 0 else '' }}{{ stock.return_5y }}%</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if stock.score_passed is not none %}
+                        {{ stock.score_passed }}/{{ stock.score_total }}
+                    {% else %}
+                        —
+                    {% endif %}
                 </td>
                 <td>
                     <form action="/refresh/{{ stock.ticker }}" method="POST" style="display:inline">

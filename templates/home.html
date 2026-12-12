@@ -282,6 +282,7 @@
                         <th data-col="5" class="sort-desc">Gap to Target</th>
                         <th data-col="6">Gap to Buffett</th>
                         <th data-col="7">Gap to AS Bear</th>
+                        <th data-col="8">Score</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -309,6 +310,11 @@
                         <td>
                             {% if s.gap_from_as is not none %}
                                 <span class="{{ 'up' if s.gap_from_as >= 0 else 'down' }}">{{ '+' if s.gap_from_as > 0 else '' }}{{ s.gap_from_as }}%</span>
+                            {% else %}<span class="muted">—</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if s.score_passed is not none %}
+                                <span>{{ s.score_passed }}/{{ s.score_total }}</span>
                             {% else %}<span class="muted">—</span>{% endif %}
                         </td>
                     </tr>
