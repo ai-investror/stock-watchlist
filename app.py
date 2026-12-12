@@ -15,6 +15,20 @@ load_dotenv()
 app = Flask(__name__)
 supabase = create_client(os.environ['SUPABASE_URL'], os.environ['SUPABASE_KEY'])
 
+@app.template_filter('money')
+def money_filter(value):
+    try:
+        return f"${float(value):,.2f}"
+    except (TypeError, ValueError):
+        return '—'
+
+@app.template_filter('numfmt')
+def numfmt_filter(value):
+    try:
+        return f"{float(value):,.3f}"
+    except (TypeError, ValueError):
+        return '—'
+
 SA_BASE = 'https://stockanalysis.com/stocks'
 SA_API  = 'https://stockanalysis.com/api/symbol/s'
 HEADERS = {
@@ -36,6 +50,7 @@ THRESHOLD_DEFS = [
     {'key': 'div_yield',   'label': 'Dividend Yield',            'default': 0,  'unit': '%', 'direction': 'min'},
     {'key': 'div_growth',  'label': 'Dividend Growth',           'default': 0,  'unit': '%', 'direction': 'min'},
     {'key': 'return_5y',   'label': '5Y Return',                 'default': 0,  'unit': '%', 'direction': 'min'},
+    {'key': 'upside_pct',  'label': 'Analyst Target Upside',     'default': 10, 'unit': '%', 'direction': 'min'},
 ]
 
 
@@ -387,6 +402,52 @@ def refresh_fundamentals(item):
         print(f"Fundamentals error {ticker}: {e}")
 
 
+# ── DCF helpers ───────────────────────────────────────────────────────────────
+
+DCF_CASES = ['bear', 'base', 'bull']
+DCF_FIELDS = [
+    {'key': 'discount',        'label': 'Discount Rate',        'default': 10, 'unit': '%'},
+    {'key': 'stage1_years',    'label': 'Stage 1 Length',       'default': 5,  'unit': 'yrs'},
+    {'key': 'stage1_growth',   'label': 'Stage 1 Growth Rate',  'default': 10, 'unit': '%'},
+    {'key': 'terminal_growth', 'label': 'Terminal Growth Rate', 'default': 3,  'unit': '%'},
+]
+
+def load_dcf_settings():
+    rows = supabase.table('settings').select('key,value').execute().data
+    stored = {r['key']: r['value'] for r in rows}
+    result = {}
+    for case in DCF_CASES:
+        result[case] = {}
+        for f in DCF_FIELDS:
+            raw = stored.get(f"dcf_{case}_{f['key']}")
+            try:
+                result[case][f['key']] = float(raw) if raw is not None else float(f['default'])
+            except (ValueError, TypeError):
+                result[case][f['key']] = float(f['default'])
+    return result
+
+def calc_dcf(fcf, mkt_cap, price, discount, stage1_years, stage1_growth, terminal_growth):
+    """Returns intrinsic value per share. fcf and mkt_cap in billions, price in dollars."""
+    try:
+        if not all([fcf, mkt_cap, price]) or fcf <= 0 or mkt_cap <= 0 or price <= 0:
+            return None
+        d  = discount / 100
+        g1 = stage1_growth / 100
+        gt = terminal_growth / 100
+        if d <= gt:
+            return None
+        pv_stage1 = sum(
+            fcf * (1 + g1) ** n / (1 + d) ** n
+            for n in range(1, int(stage1_years) + 1)
+        )
+        fcf_end = fcf * (1 + g1) ** int(stage1_years)
+        pv_terminal = (fcf_end * (1 + gt) / (d - gt)) / (1 + d) ** int(stage1_years)
+        intrinsic_per_share = ((pv_stage1 + pv_terminal) / mkt_cap) * price
+        return safe_round(intrinsic_per_share, 2)
+    except Exception:
+        return None
+
+
 # ── Settings helpers ──────────────────────────────────────────────────────────
 
 def load_thresholds():
@@ -426,6 +487,7 @@ def compute_metric_colors(stock, thresholds):
         'div_growth':  mc(stock.get('div_growth_10yr'), t.get('div_growth', 0)),
         'return_5y':   mc(stock.get('return_5y'),       t.get('return_5y', 0)),
         'return_cagr': mc(stock.get('return_5y_cagr'),  t.get('return_5y', 0)),
+        'upside_pct':  mc(stock.get('upside_pct'),      t.get('upside_pct', 10)),
     }
 
 
@@ -874,7 +936,18 @@ def stock_detail(ticker):
     colors = compute_metric_colors(data, thresholds)
     row = supabase.table('watchlist').select('buffett_buy_price,buffett_buy_price_date,as_bear_case').eq('ticker', ticker.upper()).execute()
     manual = row.data[0] if row.data else {}
-    return render_template('stock_detail.html', stock=data, colors=colors, manual=manual)
+    dcf_settings = load_dcf_settings()
+    dcfs = {
+        case: calc_dcf(
+            data.get('fcf'), data.get('mkt_cap'), data.get('price'),
+            dcf_settings[case]['discount'],
+            dcf_settings[case]['stage1_years'],
+            dcf_settings[case]['stage1_growth'],
+            dcf_settings[case]['terminal_growth'],
+        )
+        for case in DCF_CASES
+    }
+    return render_template('stock_detail.html', stock=data, colors=colors, manual=manual, dcfs=dcfs, dcf_settings=dcf_settings)
 
 
 @app.route('/analyze')
@@ -912,6 +985,24 @@ def save_thresholds():
 @app.route('/settings/upload')
 def settings_upload():
     return render_template('settings_upload.html')
+
+
+@app.route('/settings/dcf', methods=['GET'])
+def settings_dcf():
+    dcf_settings = load_dcf_settings()
+    return render_template('settings_dcf.html', dcf_cases=DCF_CASES, dcf_fields=DCF_FIELDS, dcf_settings=dcf_settings)
+
+
+@app.route('/settings/dcf', methods=['POST'])
+def save_dcf_settings():
+    for case in DCF_CASES:
+        for f in DCF_FIELDS:
+            val = request.form.get(f"{case}_{f['key']}", '').strip()
+            if val:
+                supabase.table('settings').upsert(
+                    {'key': f"dcf_{case}_{f['key']}", 'value': val}
+                ).execute()
+    return redirect(url_for('settings_dcf', saved=1))
 
 
 if __name__ == '__main__':

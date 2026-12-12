@@ -85,7 +85,7 @@
         <span class="company-name">{{ stock.name }}</span>
         {% endif %}
         {% if stock.price %}
-        <span class="price">${{ "%.2f"|format(stock.price) }}</span>
+        <span class="price">{{ stock.price|money }}</span>
         {% endif %}
     </div>
 
@@ -205,7 +205,7 @@
             <div class="metric-card card">
                 <div class="metric-label">Buffett Buy Price</div>
                 {% if manual.buffett_buy_price %}
-                    <div class="metric-value">${{ "%.2f"|format(manual.buffett_buy_price) }}</div>
+                    <div class="metric-value">{{ manual.buffett_buy_price|money }}</div>
                     {% if manual.buffett_buy_price_date %}
                     <div class="metric-sub">as of {{ manual.buffett_buy_price_date }}</div>
                     {% endif %}
@@ -216,7 +216,7 @@
             <div class="metric-card card">
                 <div class="metric-label">AS Bear Case</div>
                 {% if manual.as_bear_case %}
-                    <div class="metric-value">${{ "%.2f"|format(manual.as_bear_case) }}</div>
+                    <div class="metric-value">{{ manual.as_bear_case|money }}</div>
                 {% else %}
                     <div class="metric-value empty">—</div>
                 {% endif %}
@@ -224,7 +224,36 @@
         </div>
     </div>
 
-    <!-- 5. Wall Street View -->
+    <!-- 5. DCF Valuation -->
+    <div class="section">
+        <div class="section-title">DCF Intrinsic Value</div>
+        <div class="metrics-grid">
+            {% for case, label in [('bear', 'Bear Case'), ('base', 'Base Case'), ('bull', 'Bull Case')] %}
+            <div class="metric-card card">
+                <div class="metric-label">DCF — {{ label }}</div>
+                {% if dcfs[case] is not none %}
+                    {% set upside = ((dcfs[case] - stock.price) / stock.price * 100) | round(1) if stock.price else none %}
+                    <div class="metric-value {{ 'up' if dcfs[case] > stock.price else 'down' if stock.price else '' }}">
+                        {{ dcfs[case]|money }}
+                    </div>
+                    {% if upside is not none %}
+                    <div class="metric-sub {{ 'up' if upside >= 0 else 'down' }}">
+                        {{ '+' if upside > 0 else '' }}{{ upside }}% vs current
+                    </div>
+                    {% endif %}
+                    <div class="metric-sub">
+                        g={{ dcf_settings[case].stage1_growth }}% · d={{ dcf_settings[case].discount }}% · tg={{ dcf_settings[case].terminal_growth }}%
+                    </div>
+                {% else %}
+                    <div class="metric-value empty">—</div>
+                    <div class="metric-sub">Requires FCF &amp; market cap</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 6. Wall Street View -->
     <div class="section">
         <div class="section-title">Wall Street View</div>
         <div class="metrics-grid">
@@ -239,9 +268,9 @@
             <div class="metric-card card">
                 <div class="metric-label">12M Price Target</div>
                 {% if stock.price_target is not none %}
-                    <div class="metric-value">${{ "%.2f"|format(stock.price_target) }}</div>
+                    <div class="metric-value">{{ stock.price_target|money }}</div>
                     {% if stock.upside_pct is not none %}
-                    <div class="metric-sub {{ 'up' if stock.upside_pct >= 0 else 'down' }}">{{ '+' if stock.upside_pct > 0 else '' }}{{ stock.upside_pct }}% upside</div>
+                    <div class="metric-sub {{ colors.upside_pct }}">{{ '+' if stock.upside_pct > 0 else '' }}{{ stock.upside_pct }}% upside</div>
                     {% endif %}
                 {% else %}
                     <div class="metric-value empty">—</div>

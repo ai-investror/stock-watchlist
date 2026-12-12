@@ -211,7 +211,7 @@
                 <div class="mover-ticker">{{ s.ticker }}</div>
                 <div class="mover-name">{{ s.name }}</div>
                 {% if s.price is not none %}
-                <div class="mover-price">${{ "%.2f"|format(s.price) }}</div>
+                <div class="mover-price">{{ s.price|money }}</div>
                 {% else %}
                 <div class="mover-price" style="color:var(--text-muted)">—</div>
                 {% endif %}
@@ -219,11 +219,11 @@
                 <div class="mover-meta">
                     <div class="mover-meta-row">
                         <span class="mover-meta-label">Analyst target</span>
-                        <span class="mover-meta-value">{% if s.price_target is not none %}${{ "%.2f"|format(s.price_target) }}{% else %}—{% endif %}</span>
+                        <span class="mover-meta-value">{% if s.price_target is not none %}{{ s.price_target|money }}{% else %}—{% endif %}</span>
                     </div>
                     <div class="mover-meta-row">
                         <span class="mover-meta-label">Buffett buy</span>
-                        <span class="mover-meta-value">{% if s.buffett_buy_price is not none %}${{ "%.2f"|format(s.buffett_buy_price) }}{% else %}—{% endif %}</span>
+                        <span class="mover-meta-value">{% if s.buffett_buy_price is not none %}{{ s.buffett_buy_price|money }}{% else %}—{% endif %}</span>
                     </div>
                 </div>
             </a>
@@ -242,7 +242,7 @@
                 <div class="mover-ticker">{{ s.ticker }}</div>
                 <div class="mover-name">{{ s.name }}</div>
                 {% if s.price is not none %}
-                <div class="mover-price">${{ "%.2f"|format(s.price) }}</div>
+                <div class="mover-price">{{ s.price|money }}</div>
                 {% else %}
                 <div class="mover-price" style="color:var(--text-muted)">—</div>
                 {% endif %}
@@ -250,11 +250,11 @@
                 <div class="mover-meta">
                     <div class="mover-meta-row">
                         <span class="mover-meta-label">Analyst target</span>
-                        <span class="mover-meta-value">{% if s.price_target is not none %}${{ "%.2f"|format(s.price_target) }}{% else %}—{% endif %}</span>
+                        <span class="mover-meta-value">{% if s.price_target is not none %}{{ s.price_target|money }}{% else %}—{% endif %}</span>
                     </div>
                     <div class="mover-meta-row">
                         <span class="mover-meta-label">Buffett buy</span>
-                        <span class="mover-meta-value">{% if s.buffett_buy_price is not none %}${{ "%.2f"|format(s.buffett_buy_price) }}{% else %}—{% endif %}</span>
+                        <span class="mover-meta-value">{% if s.buffett_buy_price is not none %}{{ s.buffett_buy_price|money }}{% else %}—{% endif %}</span>
                     </div>
                 </div>
             </a>
@@ -288,14 +288,14 @@
                     {% for s in preview %}
                     <tr>
                         <td><a href="/stock/{{ s.ticker }}">{{ s.ticker }}</a></td>
-                        <td>{% if s.price is not none %}${{ "%.2f"|format(s.price) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                        <td>{% if s.price is not none %}{{ s.price|money }}{% else %}<span class="muted">—</span>{% endif %}</td>
                         <td>
                             {% if s.change_pct is not none %}
                                 <span class="{{ 'up' if s.change_pct >= 0 else 'down' }}">{{ '+' if s.change_pct > 0 else '' }}{{ s.change_pct }}%</span>
                             {% else %}<span class="muted">—</span>{% endif %}
                         </td>
                         <td>{% if s.p_fcf is not none %}{{ s.p_fcf }}x{% else %}<span class="muted">—</span>{% endif %}</td>
-                        <td>{% if s.price_target is not none %}${{ "%.2f"|format(s.price_target) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                        <td>{% if s.price_target is not none %}{{ s.price_target|money }}{% else %}<span class="muted">—</span>{% endif %}</td>
                         <td>
                             {% if s.upside_pct is not none %}
                                 <span class="{{ 'up' if s.upside_pct >= 0 else 'down' }}">{{ '+' if s.upside_pct > 0 else '' }}{{ s.upside_pct }}%</span>

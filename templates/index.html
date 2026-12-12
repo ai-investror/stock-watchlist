@@ -130,7 +130,7 @@
                 </td>
                 <td>
                     {% if stock.price %}
-                        ${{ "%.2f"|format(stock.price) }}
+                        {{ stock.price|money }}
                     {% else %}
                         —
                     {% endif %}
@@ -164,21 +164,21 @@
                 </td>
                 <td>
                     {% if stock.mkt_cap is not none %}
-                        ${{ stock.mkt_cap }}B
+                        ${{ stock.mkt_cap|numfmt }}B
                     {% else %}
                         —
                     {% endif %}
                 </td>
                 <td>
                     {% if stock.revenue is not none %}
-                        ${{ stock.revenue }}B
+                        ${{ stock.revenue|numfmt }}B
                     {% else %}
                         —
                     {% endif %}
                 </td>
                 <td>
                     {% if stock.net_income is not none %}
-                        ${{ stock.net_income }}B
+                        ${{ stock.net_income|numfmt }}B
                     {% else %}
                         —
                     {% endif %}
@@ -192,7 +192,7 @@
                 </td>
                 <td>
                     {% if stock.fcf is not none %}
-                        ${{ stock.fcf }}B
+                        ${{ stock.fcf|numfmt }}B
                     {% else %}
                         —
                     {% endif %}
@@ -256,7 +256,7 @@
                 </td>
                 <td>
                     {% if stock.price_target is not none %}
-                        ${{ "%.2f"|format(stock.price_target) }}
+                        {{ stock.price_target|money }}
                     {% else %}
                         —
                     {% endif %}
@@ -282,7 +282,7 @@
                 <td class="editable" data-ticker="{{ stock.ticker }}" data-field="buffett_buy_price" data-value="{{ stock.buffett_buy_price if stock.buffett_buy_price is not none else '' }}">
                     <span class="display-val">
                         {% if stock.buffett_buy_price is not none %}
-                            ${{ "%.2f"|format(stock.buffett_buy_price) }}
+                            {{ stock.buffett_buy_price|money }}
                         {% else %}
                             <span style="color:var(--text-muted)">click to set</span>
                         {% endif %}
@@ -309,7 +309,7 @@
                 <td class="editable" data-ticker="{{ stock.ticker }}" data-field="as_bear_case" data-value="{{ stock.as_bear_case if stock.as_bear_case is not none else '' }}">
                     <span class="display-val">
                         {% if stock.as_bear_case is not none %}
-                            ${{ "%.2f"|format(stock.as_bear_case) }}
+                            {{ stock.as_bear_case|money }}
                         {% else %}
                             <span style="color:var(--text-muted)">click to set</span>
                         {% endif %}

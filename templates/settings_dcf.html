@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}DCF Settings — Settings{% endblock %}
+
+{% block head %}
+<style>
+    .page-content {
+        max-width: 700px;
+        margin: 32px auto;
+        padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 24px; }
+    .breadcrumb a { text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    h1 { font-size: 1.6rem; margin: 0 0 8px 0; }
+    .subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 32px; }
+    .case-section { margin-bottom: 28px; }
+    .case-title {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+        margin: 0 0 10px 0;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+    }
+    .dcf-card {
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 8px;
+    }
+    .dcf-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+        gap: 16px;
+    }
+    .dcf-row:last-child { border-bottom: none; }
+    .dcf-label { font-weight: 500; font-size: 0.95rem; }
+    .dcf-input-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+    .dcf-input-wrap input {
+        width: 80px;
+        padding: 6px 10px;
+        font-size: 0.95rem;
+        text-align: right;
+    }
+    .dcf-input-wrap input:focus { outline: none; border-color: var(--accent-gold); }
+    .dcf-unit { color: var(--text-muted); font-size: 0.9rem; }
+    .saved-banner {
+        background: var(--bg-card);
+        border: 1px solid var(--price-up);
+        color: var(--price-up);
+        padding: 10px 16px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        font-size: 0.95rem;
+    }
+    .hint-box {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px 20px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-bottom: 28px;
+        line-height: 1.6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+    <div class="breadcrumb">
+        <a href="/">Home</a> › Settings › DCF Settings
+    </div>
+
+    <h1>DCF Settings</h1>
+    <p class="subtitle">Set assumptions for each DCF scenario shown on the stock detail page.</p>
+
+    <div class="hint-box">
+        The DCF model uses two stages: Stage 1 projects FCF at the given growth rate for N years,
+        then a terminal value is calculated using the terminal growth rate in perpetuity.
+        Intrinsic value per share is derived from total DCF value relative to current market cap.
+    </div>
+
+    {% if request.args.get('saved') %}
+    <div id="saved-banner" class="saved-banner">DCF settings saved.</div>
+    <script>setTimeout(function(){ var b = document.getElementById('saved-banner'); if(b) b.style.display='none'; }, 3000);</script>
+    {% endif %}
+
+    <form action="/settings/dcf" method="POST">
+        {% for case in dcf_cases %}
+        <div class="case-section">
+            <div class="case-title">DCF — {{ case|capitalize }} Case</div>
+            <div class="dcf-card card">
+                {% for f in dcf_fields %}
+                <div class="dcf-row">
+                    <div class="dcf-label">{{ f.label }}</div>
+                    <div class="dcf-input-wrap">
+                        <input type="number" name="{{ case }}_{{ f.key }}"
+                               value="{{ dcf_settings[case][f.key] }}" step="0.1" min="0">
+                        <span class="dcf-unit">{{ f.unit }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        <button type="submit">Save</button>
+    </form>
+</div>
+{% endblock %}
