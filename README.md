@@ -31,11 +31,12 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 **Home page** (`/`)
 - Mission statement and ticker search box
 - Top 5 gainers and top 5 losers for the day — cards showing price, change %, analyst target, Buffett buy price
-- Watchlist preview: top 15 stocks by biggest discount to analyst price target — 7 columns (Ticker, Price, Change %, P/FCF, Analyst Target, Gap to Target, Gap to Buffett)
+- Watchlist preview: top 15 stocks by biggest discount to analyst price target — 8 columns (Ticker, Price, Change %, P/FCF, Analyst Target, Gap to Target, Gap to Buffett, Gap to AS Bear Case)
 - Preview table sortable by any column
 - All data served from Supabase cache — loads instantly
 
 **Watchlist** (`/watchlist`)
+- Default sort: alphabetical by ticker
 - Sort by any column — click header to sort ascending, click again for descending
 - Ticker column and header row stay frozen when scrolling
 - Refresh All button — re-scrapes all tickers, prioritising the stalest data first
@@ -50,7 +51,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - **Business quality:** ROIC
 - **Growth:** Revenue Growth, Net Income Growth, FCF Growth (all 3yr CAGR)
 - **Risk & shareholder treatment:** LT Debt / 5yr avg FCF, Shares Outstanding CAGR (3yr)
-- **Valuation:** FCF Yield, P/E, PEG, Dividend Yield, Dividend Growth CAGR
+- **Valuation:** FCF Yield, P/E, PEG, Dividend Yield, Dividend Growth CAGR, Buffett Buy Price, AS Bear Case
 - **Wall Street view:** Analyst Rating, 12M Price Target (with % upside), 5Y Return with CAGR
 - Search any ticker directly (not just your watchlist)
 - Metrics highlighted green/red based on configurable thresholds
