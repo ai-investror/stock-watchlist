@@ -677,6 +677,7 @@ def index():
         mkt_cap           = item.get('mkt_cap')
         fcf               = item.get('fcf')
         buffett_buy_price = item.get('buffett_buy_price')
+        as_bear_case      = item.get('as_bear_case')
         upside_pct        = item.get('upside_pct')
         if upside_pct is None:
             continue
@@ -684,6 +685,9 @@ def index():
         gap_from_buffett = safe_round(
             ((buffett_buy_price - price) / price) * 100, 1
         ) if (price and price > 0 and buffett_buy_price and buffett_buy_price > 0) else None
+        gap_from_as = safe_round(
+            ((as_bear_case - price) / price) * 100, 1
+        ) if (price and price > 0 and as_bear_case and as_bear_case > 0) else None
         preview.append({
             'ticker':            item['ticker'],
             'price':             price,
@@ -692,6 +696,7 @@ def index():
             'price_target':      item.get('price_target'),
             'upside_pct':        upside_pct,
             'gap_from_buffett':  gap_from_buffett,
+            'gap_from_as':       gap_from_as,
         })
     preview.sort(key=lambda x: x['upside_pct'], reverse=True)
     preview = preview[:15]
@@ -749,6 +754,7 @@ def watchlist_page():
             'chance_of_10x':    item.get('chance_of_10x'),
         })
 
+    stocks.sort(key=lambda x: x['ticker'])
     return render_template('index.html', stocks=stocks)
 
 
@@ -866,7 +872,9 @@ def stock_detail(ticker):
     data = scrape_detail(ticker.upper())
     thresholds = load_thresholds()
     colors = compute_metric_colors(data, thresholds)
-    return render_template('stock_detail.html', stock=data, colors=colors)
+    row = supabase.table('watchlist').select('buffett_buy_price,buffett_buy_price_date,as_bear_case').eq('ticker', ticker.upper()).execute()
+    manual = row.data[0] if row.data else {}
+    return render_template('stock_detail.html', stock=data, colors=colors, manual=manual)
 
 
 @app.route('/analyze')

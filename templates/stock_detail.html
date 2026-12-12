@@ -202,6 +202,25 @@
                     <div class="metric-value empty">—</div>
                 {% endif %}
             </div>
+            <div class="metric-card card">
+                <div class="metric-label">Buffett Buy Price</div>
+                {% if manual.buffett_buy_price %}
+                    <div class="metric-value">${{ "%.2f"|format(manual.buffett_buy_price) }}</div>
+                    {% if manual.buffett_buy_price_date %}
+                    <div class="metric-sub">as of {{ manual.buffett_buy_price_date }}</div>
+                    {% endif %}
+                {% else %}
+                    <div class="metric-value empty">—</div>
+                {% endif %}
+            </div>
+            <div class="metric-card card">
+                <div class="metric-label">AS Bear Case</div>
+                {% if manual.as_bear_case %}
+                    <div class="metric-value">${{ "%.2f"|format(manual.as_bear_case) }}</div>
+                {% else %}
+                    <div class="metric-value empty">—</div>
+                {% endif %}
+            </div>
         </div>
     </div>
 
