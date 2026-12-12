@@ -40,7 +40,8 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Sort by any column — click header to sort ascending, click again for descending
 - Ticker column and header row stay frozen when scrolling
 - Refresh All button — re-scrapes all tickers, prioritising the stalest fundamentals first
-  - Each ticker runs daily + fundamentals together so rows become fully complete as they finish
+  - Runs in the background — page loads instantly from cache, reload to see progress
+  - Each ticker runs daily + fundamentals together so rows become fully complete as they finish (~3 rows every 15 seconds)
   - Scores and all new columns update automatically with each refresh
   - Fundamentals refresh automatically if older than 30 days
 - Per-ticker refresh button (↻)
