@@ -78,6 +78,16 @@
             border-radius: 8px;
         }
         .nav-dropdown-menu a:hover { background: var(--bg-hover); }
+        .nav-dropdown-menu a.submenu {
+            padding-left: 34px;
+            position: relative;
+            color: var(--text-muted);
+        }
+        .nav-dropdown-menu a.submenu::before {
+            content: '└';
+            position: absolute;
+            left: 18px;
+        }
     </style>
     {% block head %}{% endblock %}
 </head>
@@ -93,7 +103,8 @@
             <div class="nav-dropdown-menu">
                 <a href="/settings/thresholds">Financial Thresholds</a>
                 <a href="/settings/dcf">DCF Settings</a>
-                <a href="/settings/upload">Upload CSV</a>
+                <a href="/raw-data">Raw Data</a>
+                <a href="/settings/upload" class="submenu">Upload CSV</a>
             </div>
         </div>
     </nav>

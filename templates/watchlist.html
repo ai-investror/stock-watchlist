@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Watchlist — Stock Analyzer{% endblock %}
+
+{% block head %}
+<style>
+    .wl-wrap { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; }
+    .wl-header {
+        display: flex; align-items: baseline; justify-content: space-between;
+        margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .wl-header h1 { font-size: 1.4rem; font-weight: 700; color: var(--text-main); margin: 0; }
+    .wl-count { font-size: 0.85rem; color: var(--text-muted); }
+
+    .wl-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .wl-table th {
+        text-align: right; padding: 10px 12px; font-size: 0.72rem; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);
+        white-space: nowrap; cursor: pointer; user-select: none;
+        position: sticky; top: 52px; z-index: 5;
+        background: var(--bg-card); box-shadow: inset 0 -1px 0 var(--border);
+    }
+    .wl-table th:first-child { text-align: left; }
+    .wl-table th:hover { color: var(--text-main); }
+    .wl-table th.sort-asc::after  { content: ' ▲'; color: var(--accent); }
+    .wl-table th.sort-desc::after { content: ' ▼'; color: var(--accent); }
+    .wl-table td {
+        text-align: right; padding: 10px 12px; border-top: 1px solid var(--border);
+        color: var(--text-main); white-space: nowrap;
+    }
+    .wl-table td:first-child { text-align: left; }
+    .wl-table tr:hover td { background: var(--bg-hover); }
+    .wl-table a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .wl-table a:hover { text-decoration: underline; }
+    .up   { color: var(--price-up) !important; }
+    .down { color: var(--price-down) !important; }
+    .muted { color: var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wl-wrap">
+    <div class="wl-header">
+        <h1>Watchlist</h1>
+        <span class="wl-count">{{ rows|length }} tickers</span>
+    </div>
+    <table class="wl-table" id="wl-table">
+            <thead>
+                <tr>
+                    <th data-col="0" class="sort-asc">Ticker</th>
+                    <th data-col="1">Price</th>
+                    <th data-col="2">Change %</th>
+                    <th data-col="3">P/FCF</th>
+                    <th data-col="4">Analyst Target</th>
+                    <th data-col="5">Gap to Target</th>
+                    <th data-col="6">Gap to Buffett</th>
+                    <th data-col="7">Gap to AS Bear</th>
+                    <th data-col="8">Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in rows %}
+                <tr>
+                    <td><a href="/stock/{{ s.ticker }}">{{ s.ticker }}</a></td>
+                    <td>{% if s.price is not none %}{{ s.price|money }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td>
+                        {% if s.change_pct is not none %}
+                            <span class="{{ 'up' if s.change_pct >= 0 else 'down' }}">{{ '+' if s.change_pct > 0 else '' }}{{ s.change_pct }}%</span>
+                        {% else %}<span class="muted">—</span>{% endif %}
+                    </td>
+                    <td>{% if s.p_fcf is not none %}{{ s.p_fcf }}x{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td>{% if s.price_target is not none %}{{ s.price_target|money }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td>
+                        {% if s.upside_pct is not none %}
+                            <span class="{{ 'up' if s.upside_pct >= 0 else 'down' }}">{{ '+' if s.upside_pct > 0 else '' }}{{ s.upside_pct }}%</span>
+                        {% else %}<span class="muted">—</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if s.gap_from_buffett is not none %}
+                            <span class="{{ 'up' if s.gap_from_buffett >= 0 else 'down' }}">{{ '+' if s.gap_from_buffett > 0 else '' }}{{ s.gap_from_buffett }}%</span>
+                        {% else %}<span class="muted">—</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if s.gap_from_as is not none %}
+                            <span class="{{ 'up' if s.gap_from_as >= 0 else 'down' }}">{{ '+' if s.gap_from_as > 0 else '' }}{{ s.gap_from_as }}%</span>
+                        {% else %}<span class="muted">—</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if s.score_passed is not none %}
+                            <span>{{ s.score_passed }}/{{ s.score_total }}</span>
+                        {% else %}<span class="muted">—</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+    </table>
+</div>
+
+<script>
+(function () {
+    const table = document.getElementById('wl-table');
+    if (!table) return;
+    let sortCol = 0, sortAsc = true;
+
+    function cellVal(row, col) {
+        const text = row.cells[col].textContent.trim();
+        if (text === '—' || text === '') return null;
+        const n = parseFloat(text.replace(/[$%x,+]/g, ''));
+        return isNaN(n) ? text.toLowerCase() : n;
+    }
+
+    function sortTable(col, asc) {
+        const tbody = table.tBodies[0];
+        const rows = Array.from(tbody.rows);
+        rows.sort((a, b) => {
+            const av = cellVal(a, col), bv = cellVal(b, col);
+            if (av === null && bv === null) return 0;
+            if (av === null) return 1;
+            if (bv === null) return -1;
+            if (av < bv) return asc ? -1 : 1;
+            if (av > bv) return asc ? 1 : -1;
+            return 0;
+        });
+        rows.forEach(r => tbody.appendChild(r));
+        table.querySelectorAll('th').forEach((th, i) => {
+            th.classList.remove('sort-asc', 'sort-desc');
+            if (i === col) th.classList.add(asc ? 'sort-asc' : 'sort-desc');
+        });
+    }
+
+    table.querySelectorAll('th').forEach((th, i) => {
+        th.addEventListener('click', () => {
+            if (sortCol === i) { sortAsc = !sortAsc; } else { sortCol = i; sortAsc = (i === 0); }
+            sortTable(sortCol, sortAsc);
+        });
+    });
+})();
+</script>
+{% endblock %}
