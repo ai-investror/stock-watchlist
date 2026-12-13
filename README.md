@@ -36,6 +36,15 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - All data served from Supabase cache — loads instantly
 
 **Watchlist** (`/watchlist`)
+- The same 9 columns as the home-page preview (Ticker, Price, Change %, P/FCF, Analyst Target, Gap to Target, Gap to Buffett, Gap to AS Bear, Score) — but for **all** tickers
+- Default sort: alphabetical by ticker
+- Sort by any column — click header to sort ascending, click again for descending
+- Column headers float (stay pinned under the nav bar) while scrolling
+- Click any ticker to open its stock detail page
+- Served from the Supabase cache — loads instantly
+
+**Raw Data** (`/raw-data`)
+- The full ~30-column table — everything scraped and calculated per ticker
 - Default sort: alphabetical by ticker
 - Sort by any column — click header to sort ascending, click again for descending
 - Ticker column and header row stay frozen when scrolling
@@ -62,11 +71,12 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - All dollar values formatted with comma separators
 
 **Navigation menu**
-- Watchlist: go directly to the full watchlist table
+- Watchlist: the 9-column table of all tickers (`/watchlist`)
 - Analyze: search any ticker directly from the nav bar without going through the watchlist
 - Settings → Financial Thresholds: set your own green/red thresholds for all 13 metrics on the detail page (includes Analyst Target Upside)
 - Settings → DCF Settings: configure discount rate, Stage 1 length, Stage 1 growth rate, and terminal growth rate for each of the 3 DCF scenarios
-- Settings → Upload CSV: bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case from a CSV file
+- Settings → Raw Data: the full ~30-column table (`/raw-data`)
+- Settings → Raw Data → Upload CSV: bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case from a CSV file (shown nested under Raw Data in the menu)
 
 **Theme**
 - Navy/Gold dark theme defined in `static/StockAnalyzerTheme.css`
