@@ -72,7 +72,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 
 **Navigation menu**
 - Watchlist: the 9-column table of all tickers (`/watchlist`)
-- Analyze: search any ticker directly from the nav bar without going through the watchlist
+- Analyze: search any ticker directly from the nav bar without going through the watchlist (search box shows NVDA as the example ticker)
 - Settings → Financial Thresholds: set your own green/red thresholds for all 13 metrics on the detail page (includes Analyst Target Upside)
 - Settings → DCF Settings: configure discount rate, Stage 1 length, Stage 1 growth rate, and terminal growth rate for each of the 3 DCF scenarios
 - Settings → Raw Data: the full ~30-column table (`/raw-data`)
