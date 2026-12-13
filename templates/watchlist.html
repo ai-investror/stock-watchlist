@@ -12,6 +12,29 @@
     .wl-header h1 { font-size: 1.4rem; font-weight: 700; color: var(--text-main); margin: 0; }
     .wl-count { font-size: 0.85rem; color: var(--text-muted); }
 
+    .wl-add { display: flex; gap: 8px; margin-bottom: 18px; }
+    .wl-add input { padding: 8px 12px; font-size: 0.9rem; width: 240px; border-radius: 6px; }
+    .wl-add button { padding: 8px 18px; font-size: 0.9rem; }
+
+    .wl-overlay {
+        display: none; position: fixed; inset: 0; z-index: 500;
+        background: rgba(15, 27, 45, 0.85);
+        align-items: center; justify-content: center;
+    }
+    .wl-overlay.show { display: flex; }
+    .wl-overlay-box {
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: 12px; padding: 30px 40px; text-align: center;
+        color: var(--text-main); font-size: 1.05rem;
+    }
+    .wl-overlay-sub { color: var(--text-muted); font-size: 0.85rem; margin-top: 8px; }
+    .wl-spinner {
+        width: 32px; height: 32px; margin: 0 auto 16px;
+        border: 3px solid var(--border); border-top-color: var(--accent);
+        border-radius: 50%; animation: wl-spin 0.8s linear infinite;
+    }
+    @keyframes wl-spin { to { transform: rotate(360deg); } }
+
     .wl-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     .wl-table th {
         text-align: right; padding: 10px 12px; font-size: 0.72rem; font-weight: 600;
@@ -44,6 +67,10 @@
         <h1>Watchlist</h1>
         <span class="wl-count">{{ rows|length }} tickers</span>
     </div>
+    <form class="wl-add" action="/watchlist/add" method="POST" id="wl-add-form">
+        <input type="text" name="ticker" placeholder="Add ticker (e.g. NVDA)" autocomplete="off" required>
+        <button type="submit">Add</button>
+    </form>
     <table class="wl-table" id="wl-table">
             <thead>
                 <tr>
@@ -96,6 +123,14 @@
     </table>
 </div>
 
+<div class="wl-overlay" id="wl-overlay">
+    <div class="wl-overlay-box">
+        <div class="wl-spinner"></div>
+        <div id="wl-overlay-text">Loading data…</div>
+        <div class="wl-overlay-sub">This can take up to ~10 seconds.</div>
+    </div>
+</div>
+
 <script>
 (function () {
     const table = document.getElementById('wl-table');
@@ -133,6 +168,20 @@
             if (sortCol === i) { sortAsc = !sortAsc; } else { sortCol = i; sortAsc = (i === 0); }
             sortTable(sortCol, sortAsc);
         });
+    });
+})();
+</script>
+
+<script>
+(function () {
+    var form = document.getElementById('wl-add-form');
+    var overlay = document.getElementById('wl-overlay');
+    var text = document.getElementById('wl-overlay-text');
+    if (!form) return;
+    form.addEventListener('submit', function () {
+        var t = (form.ticker.value || '').trim().toUpperCase();
+        text.textContent = 'Loading data for ' + (t || 'ticker') + '…';
+        overlay.classList.add('show');
     });
 })();
 </script>

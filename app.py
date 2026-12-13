@@ -993,6 +993,21 @@ def watchlist_page():
     return render_template('watchlist.html', rows=rows)
 
 
+@app.route('/watchlist/add', methods=['POST'])
+def watchlist_add():
+    ticker = request.form.get('ticker', '').upper().strip()
+    if ticker:
+        existing = supabase.table('watchlist').select('ticker').eq('ticker', ticker).execute()
+        if not existing.data:
+            supabase.table('watchlist').insert({'ticker': ticker}).execute()
+        # Collect all data now so the ticker shows fully populated on refresh
+        item = next((x for x in load_watchlist() if x['ticker'] == ticker), None)
+        if item:
+            refresh_daily(item)
+            refresh_fundamentals(item)
+    return redirect(url_for('watchlist_page'))
+
+
 @app.route('/add', methods=['POST'])
 def add():
     ticker = request.form.get('ticker', '').upper().strip()

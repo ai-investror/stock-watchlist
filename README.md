@@ -41,6 +41,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Sort by any column — click header to sort ascending, click again for descending
 - Column headers float (stay pinned under the nav bar) while scrolling
 - Click any ticker to open its stock detail page
+- Add ticker: enter a symbol and click Add. The request is **synchronous** — the server inserts the ticker and scrapes all its data (daily + fundamentals, including Score) *before* responding, so a loading overlay ("Loading data for TICKER…", up to ~10s) stays on screen the whole time and the page only reloads once the data is ready (it never refreshes to empty values). The ticker also appears in Raw Data, since both read the same table.
 - Served from the Supabase cache — loads instantly
 
 **Raw Data** (`/raw-data`)
