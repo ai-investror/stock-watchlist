@@ -88,7 +88,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 |--------|---------------|--------|
 | `main` | [stock-watchlist-ir68.onrender.com](https://stock-watchlist-ir68.onrender.com) | Active — Render auto-deploys on push |
 
-`main` is the single active branch. The old `stock-analysis-scraper` branch still exists on GitHub and is identical to `main`.
+`main` is the only branch. The old `stock-analysis-scraper` branch was merged into `main` and deleted (both on GitHub and locally) — all its work lives in `main`.
 
 ## Tech stack
 
