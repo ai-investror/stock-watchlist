@@ -56,6 +56,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
   - Fundamentals refresh automatically if older than 30 days
 - Per-ticker refresh button (↻)
 - Add and remove tickers
+- Prices and price-driven fields (P/E, upside, score, etc.) auto-refresh when you open any list page — but only during US market hours (Mon–Fri 9:30–16:00 ET) and only if the cached value is >60 min old. Outside market hours you see the last close. The refresh runs in the background, so it never slows page load.
 - Click any ticker to open a stock detail page
 - Columns include: Price, Change %, 6M/1Y Return, Mkt Cap, Revenue, Earnings, Net Margin, FCF, Cash Conv., P/FCF, P/E, ROIC, Rev Growth, Earn Growth, EPS Growth, Price Target, Upside %, Analyst Rating, Buffett Buy Price, Gap from Buffett, AS Bear Case, Gap from AS Bear, Chance of 10x, FCF Yield, FCF Growth (3yr), LT Debt/FCF, Shares CAGR (3yr), Div Yield, Div Growth, 5Y Return, Score
 
