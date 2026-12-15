@@ -122,6 +122,8 @@
                 <th>Div Growth</th>
                 <th>5Y Return</th>
                 <th>Score</th>
+                <th>Insider Buys</th>
+                <th>Insider $ (M)</th>
                 <th></th>
             </tr>
         </thead>
@@ -383,6 +385,8 @@
                         —
                     {% endif %}
                 </td>
+                <td>{% if stock.insider_buyers is not none %}{{ stock.insider_buyers }}{% else %}—{% endif %}</td>
+                <td>{% if stock.insider_buy_usd is not none %}${{ '%.2f'|format(stock.insider_buy_usd / 1000000) }}M{% else %}—{% endif %}</td>
                 <td>
                     <form action="/refresh/{{ stock.ticker }}" method="POST" style="display:inline">
                         <button class="refresh-btn" title="Force refresh all data for this stock">↻</button>

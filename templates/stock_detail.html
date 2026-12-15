@@ -313,6 +313,15 @@
                     <div class="metric-value empty">—</div>
                 {% endif %}
             </div>
+            <div class="metric-card card">
+                <div class="metric-label">Insider Buying (6mo)</div>
+                {% if insider.has_data %}
+                    <div class="metric-value {{ 'up' if insider.green else '' }}">{{ insider.buyers or 0 }} buy{{ 's' if (insider.buyers or 0) != 1 else '' }}</div>
+                    <div class="metric-sub {{ 'up' if insider.green else '' }}">${{ '%.2f'|format(insider.usd_m or 0) }}M bought</div>
+                {% else %}
+                    <div class="metric-value empty">—</div>
+                {% endif %}
+            </div>
         </div>
     </div>
 

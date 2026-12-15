@@ -4,7 +4,7 @@ from supabase import create_client
 from bs4 import BeautifulSoup
 from concurrent.futures import ThreadPoolExecutor
 from dotenv import load_dotenv
-from datetime import datetime, date, timezone, time
+from datetime import datetime, date, timezone, time, timedelta
 from zoneinfo import ZoneInfo
 import requests
 import re
@@ -51,7 +51,9 @@ THRESHOLD_DEFS = [
     {'key': 'div_yield',   'label': 'Dividend Yield',            'default': 0,  'unit': '%', 'direction': 'min'},
     {'key': 'div_growth',  'label': 'Dividend Growth',           'default': 0,  'unit': '%', 'direction': 'min'},
     {'key': 'return_5y',   'label': '5Y Return',                 'default': 0,  'unit': '%', 'direction': 'min'},
-    {'key': 'upside_pct',  'label': 'Analyst Target Upside',     'default': 10, 'unit': '%', 'direction': 'min'},
+    {'key': 'upside_pct',  'label': 'Analyst Target Upside',     'default': 10, 'unit': '%',  'direction': 'min'},
+    {'key': 'insider_buys',  'label': 'Insider Buys (6mo)',      'default': 2,  'unit': '',   'direction': 'min'},
+    {'key': 'insider_usd_m', 'label': 'Insider $ Bought (6mo)',  'default': 1,  'unit': '$M', 'direction': 'min'},
 ]
 
 
@@ -134,6 +136,51 @@ def sa_api(url):
     except Exception as e:
         print(f"API error {url}: {e}")
     return None
+
+# OpenInsider has no API and broken HTTPS — fetch the per-ticker page over plain HTTP.
+OPENINSIDER_BASE = 'http://openinsider.com'
+
+def scrape_insider(ticker, months=6):
+    """(# distinct insiders buying, total $ bought) over the trailing window,
+    from OpenInsider purchases. Returns (None, None) on any failure."""
+    try:
+        r = requests.get(f'{OPENINSIDER_BASE}/{ticker}', headers=HEADERS, timeout=12)
+        if r.status_code != 200:
+            return None, None
+        table = BeautifulSoup(r.text, 'html.parser').find('table', class_='tinytable')
+        body = table.find('tbody') if table else None
+        if not body:
+            return None, None
+        cutoff = datetime.now() - timedelta(days=months * 30)
+        buyers, total_usd = set(), 0.0
+        for tr in body.find_all('tr'):
+            cells = [td.get_text(strip=True) for td in tr.find_all('td')]
+            if len(cells) < 12:
+                continue
+            trade_date, insider, ttype, value = cells[2], cells[4], cells[6], cells[11]
+            if not ttype.startswith('P'):          # Purchases only
+                continue
+            try:
+                if datetime.strptime(trade_date, '%Y-%m-%d') < cutoff:
+                    continue
+            except ValueError:
+                continue
+            buyers.add(insider)
+            total_usd += abs(float(re.sub(r'[^0-9.\-]', '', value) or 0))
+        return len(buyers), round(total_usd, 2)
+    except Exception as e:
+        print(f"Insider error {ticker}: {e}")
+        return None, None
+
+def build_insider_tile(row, thresholds):
+    """Shape cached insider values + green flag for display (buys >= T or $ >= T)."""
+    buyers = row.get('insider_buyers')
+    usd = row.get('insider_buy_usd')
+    usd_m = (usd / 1e6) if usd is not None else None
+    has_data = buyers is not None or usd is not None
+    green = has_data and ((buyers or 0) >= thresholds.get('insider_buys', 2)
+                          or (usd_m or 0) >= thresholds.get('insider_usd_m', 1))
+    return {'buyers': buyers, 'usd_m': usd_m, 'green': green, 'has_data': has_data}
 
 
 # ── Table parsing ─────────────────────────────────────────────────────────────
@@ -525,6 +572,10 @@ def refresh_fundamentals(item):
         mkt_cap_val = item.get('mkt_cap')
         if data.get('fcf') and mkt_cap_val and mkt_cap_val > 0:
             data['fcf_yield'] = safe_round((data['fcf'] / mkt_cap_val) * 100, 1)
+
+        buyers, buy_usd = scrape_insider(ticker)
+        data['insider_buyers']  = buyers
+        data['insider_buy_usd'] = buy_usd
 
         data['fundamentals_updated_at'] = datetime.now(timezone.utc).isoformat()
         supabase.table('watchlist').update(data).eq('ticker', ticker).execute()
@@ -1001,6 +1052,8 @@ def raw_data_page():
             'return_5y_cagr':   item.get('return_5y_cagr'),
             'score_passed':     item.get('score_passed'),
             'score_total':      item.get('score_total'),
+            'insider_buyers':   item.get('insider_buyers'),
+            'insider_buy_usd':  item.get('insider_buy_usd'),
         })
 
     stocks.sort(key=lambda x: x['ticker'])
@@ -1157,8 +1210,9 @@ def stock_detail(ticker):
     data = scrape_detail(ticker.upper())
     thresholds = load_thresholds()
     colors = compute_metric_colors(data, thresholds)
-    row = supabase.table('watchlist').select('buffett_buy_price,buffett_buy_price_date,as_bear_case').eq('ticker', ticker.upper()).execute()
+    row = supabase.table('watchlist').select('buffett_buy_price,buffett_buy_price_date,as_bear_case,insider_buyers,insider_buy_usd').eq('ticker', ticker.upper()).execute()
     manual = row.data[0] if row.data else {}
+    insider = build_insider_tile(manual, thresholds)
     dcf_settings = load_dcf_settings()
     dcfs = {
         case: calc_dcf(
@@ -1172,7 +1226,7 @@ def stock_detail(ticker):
     }
     score_passed, score_total = compute_investment_score(colors, data, manual, dcfs)
     return render_template('stock_detail.html', stock=data, colors=colors, manual=manual,
-                           dcfs=dcfs, dcf_settings=dcf_settings,
+                           dcfs=dcfs, dcf_settings=dcf_settings, insider=insider,
                            score_passed=score_passed, score_total=score_total)
 
 
