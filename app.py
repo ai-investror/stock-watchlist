@@ -387,7 +387,8 @@ def refresh_daily(item, thresholds=None, dcf_settings=None):
             )
             for case in DCF_CASES
         }
-        score_passed, score_total = compute_investment_score(colors, combined, manual, dcfs)
+        insider_green = build_insider_tile(combined, thresholds)['green']
+        score_passed, score_total = compute_investment_score(colors, combined, manual, dcfs, insider_green)
 
         supabase.table('watchlist').update({
             'company_name':    company_name,
@@ -673,7 +674,7 @@ def compute_metric_colors(stock, thresholds):
     }
 
 
-def compute_investment_score(colors, stock, manual, dcfs):
+def compute_investment_score(colors, stock, manual, dcfs, insider_green=False):
     passed = 0
     total = 0
     price = stock.get('price')
@@ -701,6 +702,8 @@ def compute_investment_score(colors, stock, manual, dcfs):
 
     rating = stock.get('analyst_rating') or ''
     check('buy' in rating.lower())
+
+    check(insider_green)
 
     return passed, total
 
@@ -1224,7 +1227,7 @@ def stock_detail(ticker):
         )
         for case in DCF_CASES
     }
-    score_passed, score_total = compute_investment_score(colors, data, manual, dcfs)
+    score_passed, score_total = compute_investment_score(colors, data, manual, dcfs, insider['green'])
     return render_template('stock_detail.html', stock=data, colors=colors, manual=manual,
                            dcfs=dcfs, dcf_settings=dcf_settings, insider=insider,
                            score_passed=score_passed, score_total=score_total)
