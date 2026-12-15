@@ -55,6 +55,11 @@
     .wl-table tr:hover td { background: var(--bg-hover); }
     .wl-table a { color: var(--accent); text-decoration: none; font-weight: 600; }
     .wl-table a:hover { text-decoration: underline; }
+    .wl-del {
+        color: var(--text-muted); font-weight: 700; margin-left: 10px;
+        text-decoration: none; cursor: pointer; font-size: 0.85rem;
+    }
+    .wl-del:hover { color: var(--price-down); text-decoration: none; }
     .up   { color: var(--price-up) !important; }
     .down { color: var(--price-down) !important; }
     .muted { color: var(--text-muted); }
@@ -88,7 +93,11 @@
             <tbody>
                 {% for s in rows %}
                 <tr>
-                    <td><a href="/stock/{{ s.ticker }}">{{ s.ticker }}</a></td>
+                    <td>
+                        <a href="/stock/{{ s.ticker }}">{{ s.ticker }}</a>
+                        <a href="/watchlist/delete/{{ s.ticker }}" class="wl-del" title="Remove {{ s.ticker }}"
+                           onclick="return confirm('Remove {{ s.ticker }} from your watchlist? This also removes it from Raw Data.');">✕</a>
+                    </td>
                     <td>{% if s.price is not none %}{{ s.price|money }}{% else %}<span class="muted">—</span>{% endif %}</td>
                     <td>
                         {% if s.change_pct is not none %}

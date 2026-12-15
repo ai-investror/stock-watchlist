@@ -1031,6 +1031,13 @@ def watchlist_add():
     return redirect(url_for('watchlist_page'))
 
 
+@app.route('/watchlist/delete/<ticker>')
+def watchlist_delete(ticker):
+    # Shared table, so this removes the ticker from Raw Data too.
+    supabase.table('watchlist').delete().eq('ticker', ticker).execute()
+    return redirect(url_for('watchlist_page'))
+
+
 @app.route('/add', methods=['POST'])
 def add():
     ticker = request.form.get('ticker', '').upper().strip()
