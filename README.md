@@ -42,6 +42,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Column headers float (stay pinned under the nav bar) while scrolling
 - Click any ticker to open its stock detail page
 - Add ticker: enter a symbol and click Add. The request is **synchronous** — the server inserts the ticker and scrapes all its data (daily + fundamentals, including Score) *before* responding, so a loading overlay ("Loading data for TICKER…", up to ~10s) stays on screen the whole time and the page only reloads once the data is ready (it never refreshes to empty values). The ticker also appears in Raw Data, since both read the same table.
+- Remove a ticker: click the trash icon to the left of its symbol (with a confirm). Because Watchlist and Raw Data share one table, it's deleted from both.
 - Served from the Supabase cache — loads instantly
 
 **Raw Data** (`/raw-data`)
