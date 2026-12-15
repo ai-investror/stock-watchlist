@@ -59,7 +59,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - Add and remove tickers
 - Prices and price-driven fields (P/E, upside, score, etc.) auto-refresh when you open any list page — but only during US market hours (Mon–Fri 9:30–16:00 ET) and only if the cached value is >60 min old. Outside market hours you see the last close. The refresh runs in the background, so it never slows page load.
 - Click any ticker to open a stock detail page
-- Columns include: Price, Change %, 6M/1Y Return, Mkt Cap, Revenue, Earnings, Net Margin, FCF, Cash Conv., P/FCF, P/E, ROIC, Rev Growth, Earn Growth, EPS Growth, Price Target, Upside %, Analyst Rating, Buffett Buy Price, Gap from Buffett, AS Bear Case, Gap from AS Bear, Chance of 10x, FCF Yield, FCF Growth (3yr), LT Debt/FCF, Shares CAGR (3yr), Div Yield, Div Growth, 5Y Return, Score
+- Columns include: Price, Change %, 6M/1Y Return, Mkt Cap, Revenue, Earnings, Net Margin, FCF, Cash Conv., P/FCF, P/E, ROIC, Rev Growth, Earn Growth, EPS Growth, Price Target, Upside %, Analyst Rating, Buffett Buy Price, Gap from Buffett, AS Bear Case, Gap from AS Bear, Chance of 10x, FCF Yield, FCF Growth (3yr), LT Debt/FCF, Shares CAGR (3yr), Div Yield, Div Growth, 5Y Return, Score, Insider Buys, Insider $ (M)
 
 **Stock detail page** (click any ticker or use Analyze Stock)
 - **Business quality:** ROIC
@@ -67,8 +67,8 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 - **Risk & shareholder treatment:** LT Debt / 5yr avg FCF, Shares Outstanding CAGR (3yr)
 - **Valuation:** FCF Yield, P/E, PEG (computed dynamically from P/E ÷ EPS growth), Dividend Yield, Dividend Growth CAGR, Buffett Buy Price, AS Bear Case
 - **DCF intrinsic value:** Bear, Base, and Bull case tiles — each shows intrinsic value per share, % upside vs current price, and the assumptions used (g / d / tg)
-- **Wall Street view:** Analyst Rating, 12M Price Target (with % upside), 5Y Return with CAGR
-- **Investment Score** (x/19) shown in the header — passes/fails each metric against your thresholds
+- **Wall Street view:** Analyst Rating, 12M Price Target (with % upside), 5Y Return with CAGR, Insider Buying (6mo) — # of distinct insider buyers (main) + total $ bought (sub), green when buys ≥ threshold or $ ≥ threshold
+- **Investment Score** (x/20) shown in the header — passes/fails each criterion against your thresholds (one criterion per scored tile)
 - Search any ticker directly (not just your watchlist)
 - Metrics highlighted green/red based on configurable thresholds
 - All dollar values formatted with comma separators
@@ -76,7 +76,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 **Navigation menu**
 - Watchlist: the 9-column table of all tickers (`/watchlist`)
 - Analyze: search any ticker directly from the nav bar without going through the watchlist (search box shows NVDA as the example ticker)
-- Settings → Financial Thresholds: set your own green/red thresholds for all 13 metrics on the detail page (includes Analyst Target Upside)
+- Settings → Financial Thresholds: set your own green/red thresholds for the detail-page metrics (includes Analyst Target Upside, plus Insider Buys and Insider $ which turn the Insider Buying tile green)
 - Settings → DCF Settings: configure discount rate, Stage 1 length, Stage 1 growth rate, and terminal growth rate for each of the 3 DCF scenarios
 - Settings → Raw Data: the full ~30-column table (`/raw-data`)
 - Settings → Raw Data → Upload CSV: bulk-add tickers or update Buffett Buy Price, BPP Date, and AS Bear Case from a CSV file (shown nested under Raw Data in the menu)
@@ -106,7 +106,7 @@ A personal web app for tracking stocks I'm interested in from a value investing 
 ## Tech stack
 
 - **Backend:** Python + Flask
-- **Data:** stockanalysis.com (HTML scraping + internal JSON API)
+- **Data:** stockanalysis.com (HTML scraping + internal JSON API); OpenInsider (HTTP scrape) for insider purchases
 - **Database:** Supabase (Postgres) — caches scraped data, stores manual inputs
 - **Frontend:** Jinja2 templates + vanilla JS
 - **Hosting:** Render (auto-deploys from `main` on GitHub)
