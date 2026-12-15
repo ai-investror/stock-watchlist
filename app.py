@@ -4,7 +4,8 @@ from supabase import create_client
 from bs4 import BeautifulSoup
 from concurrent.futures import ThreadPoolExecutor
 from dotenv import load_dotenv
-from datetime import datetime, date, timezone
+from datetime import datetime, date, timezone, time
+from zoneinfo import ZoneInfo
 import requests
 import re
 import os
@@ -192,14 +193,29 @@ def find_data_row(tables, prefix):
 
 # ── Staleness checks ──────────────────────────────────────────────────────────
 
-def is_stale_daily(item):
-    updated = item.get('daily_updated_at')
-    if not updated:
-        return True
+# Daily prices auto-refresh only during US market hours (Mon-Fri 9:30-16:00 ET),
+# and only when the cached value is older than this many minutes.
+ET = ZoneInfo('America/New_York')
+MARKET_OPEN = time(9, 30)
+MARKET_CLOSE = time(16, 0)
+DAILY_MAX_AGE_MIN = 60
+
+def _daily_stale(updated_iso, now_et):
+    if not updated_iso:
+        return True  # never fetched → refresh anytime
+    if now_et.weekday() > 4:            # Sat/Sun
+        return False
+    if not (MARKET_OPEN <= now_et.time() < MARKET_CLOSE):
+        return False                    # outside 9:30-16:00 ET
     try:
-        return datetime.fromisoformat(updated.replace('Z', '+00:00')).date() < date.today()
+        u = datetime.fromisoformat(updated_iso.replace('Z', '+00:00'))
     except Exception:
         return True
+    age_min = (now_et - u).total_seconds() / 60
+    return age_min > DAILY_MAX_AGE_MIN
+
+def is_stale_daily(item):
+    return _daily_stale(item.get('daily_updated_at'), datetime.now(ET))
 
 def is_stale_fundamentals(item):
     updated = item.get('fundamentals_updated_at')
@@ -875,20 +891,19 @@ def build_preview_row(item):
     }
 
 
-@app.route('/')
-def index():
-    watchlist = load_watchlist()
-
+def kick_stale_refresh(watchlist):
+    """Fire background refreshes for any stale daily/fundamentals data.
+    Called when a list page is opened; returns immediately (page serves cache)."""
     stale_daily = [x for x in watchlist if is_stale_daily(x)]
     if stale_daily:
-        t = load_thresholds()
-        d = load_dcf_settings()
-        def _run_daily(items, thresholds, dcf_settings):
+        def _run_daily(items):
+            thresholds = load_thresholds()
+            dcf_settings = load_dcf_settings()
             def _do(item):
                 refresh_daily(item, thresholds, dcf_settings)
             with ThreadPoolExecutor(max_workers=3) as ex:
                 ex.map(_do, items)
-        threading.Thread(target=_run_daily, args=(stale_daily, t, d), daemon=True).start()
+        threading.Thread(target=_run_daily, args=(stale_daily,), daemon=True).start()
 
     stale_fund = [x for x in watchlist if is_stale_fundamentals(x)][:10]
     if stale_fund:
@@ -896,6 +911,12 @@ def index():
             with ThreadPoolExecutor(max_workers=3) as ex:
                 ex.map(refresh_fundamentals, items)
         threading.Thread(target=_run_fund, args=(stale_fund,), daemon=True).start()
+
+
+@app.route('/')
+def index():
+    watchlist = load_watchlist()
+    kick_stale_refresh(watchlist)
 
     movers = [
         {
@@ -923,6 +944,7 @@ def index():
 @app.route('/raw-data')
 def raw_data_page():
     watchlist = load_watchlist()
+    kick_stale_refresh(watchlist)
 
     stocks = []
     for item in watchlist:
@@ -988,6 +1010,7 @@ def raw_data_page():
 @app.route('/watchlist')
 def watchlist_page():
     watchlist = load_watchlist()
+    kick_stale_refresh(watchlist)
     rows = [build_preview_row(item) for item in watchlist]
     rows.sort(key=lambda x: x['ticker'])
     return render_template('watchlist.html', rows=rows)
